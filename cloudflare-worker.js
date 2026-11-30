@@ -1,124 +1,120 @@
-// Cloudflare Worker - Image Generation Proxy
-// Simple proxy for Pollinations AI with usage tracking
-
+// cloudflare-worker.js
 export default {
   async fetch(request, env, ctx) {
-    // 1. CORS Headers
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const allowedOrigin = env.ALLOWED_ORIGIN || url.origin;
+
     const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+      "Access-Control-Allow-Origin": origin === allowedOrigin ? origin : allowedOrigin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin"
     };
 
-    // Handle Preflight
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders });
+    const jsonResponse = (body, status = 200, extraHeaders = {}) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders }
+      });
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    const url = new URL(request.url);
+    // Block cross-origin API calls from unauthorized domains
+    if (
+      origin &&
+      origin !== allowedOrigin &&
+      (url.pathname.startsWith("/api") || url.pathname === "/upload")
+    ) {
+      return jsonResponse({ error: "Forbidden origin" }, 403);
+    }
 
-    // Handle image upload to Cloudflare Images FIRST (before asset serving)
-    if (url.pathname === '/upload' && request.method === 'POST') {
+    // Require client-provided Bearer token (no server key fallback)
+    const getClientApiKey = () => {
+      const authHeader = request.headers.get("Authorization");
+      if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
+      const token = authHeader.slice(7).trim();
+      return token || null;
+    };
+
+    // POST /upload - Cloudflare Images foreground cutout for regen faces
+    if (url.pathname === "/upload" && request.method === "POST") {
       if (!env.CF_IMAGES_ACCOUNT_ID || !env.CF_IMAGES_API_TOKEN) {
-        return new Response(JSON.stringify({ error: 'Cloudflare Images not configured' }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+        return jsonResponse({ error: "Cloudflare Images not configured" }, 500);
       }
 
       try {
         const formData = await request.formData();
-        const imageFile = formData.get('file');
-        
-        if (!imageFile) {
-          return new Response(JSON.stringify({ error: 'No file provided' }), {
-            status: 400,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-          });
+        const imageFile = formData.get("file");
+        if (!imageFile || typeof imageFile === "string") {
+          return jsonResponse({ error: "No file provided" }, 400);
         }
 
-        // Create a new File with proper content type
         const imageBlob = new File(
-          [await imageFile.arrayBuffer()], 
-          imageFile.name || 'image.png',
-          { type: imageFile.type || 'image/png' }
+          [await imageFile.arrayBuffer()],
+          imageFile.name || "image.png",
+          { type: imageFile.type || "image/png" }
         );
 
-        // Upload to Cloudflare Images
         const uploadFormData = new FormData();
-        uploadFormData.append('file', imageBlob);
-        
+        uploadFormData.append("file", imageBlob);
+
         const uploadUrl = `https://api.cloudflare.com/client/v4/accounts/${env.CF_IMAGES_ACCOUNT_ID}/images/v1`;
         const uploadResponse = await fetch(uploadUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${env.CF_IMAGES_API_TOKEN}`
-          },
+          method: "POST",
+          headers: { "Authorization": `Bearer ${env.CF_IMAGES_API_TOKEN}` },
           body: uploadFormData
         });
 
         const uploadResult = await uploadResponse.json();
-        
         if (!uploadResult.success) {
-          console.error('Cloudflare Images upload failed:', uploadResult);
-          return new Response(JSON.stringify({ 
-            error: 'Upload failed', 
-            details: uploadResult.errors || uploadResult.messages 
-          }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-          });
+          console.error("Cloudflare Images upload failed:", uploadResult);
+          return jsonResponse({
+            error: "Upload failed",
+            details: uploadResult.errors || uploadResult.messages
+          }, 500);
         }
 
-        // Build custom variant URL with background removal and resizing
-        const baseUrl = uploadResult.result.variants[0].split('/public')[0];
+        const baseUrl = uploadResult.result.variants[0].split("/public")[0];
         const customUrl = `${baseUrl}/segment=foreground,width=512,format=png`;
 
-        // Return the image URLs
-        return new Response(JSON.stringify({
+        return jsonResponse({
           success: true,
           id: uploadResult.result.id,
           url: customUrl,
           variants: uploadResult.result.variants
-        }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
-
       } catch (error) {
-        console.error('Upload error:', error);
-        return new Response(JSON.stringify({ error: 'Upload error', message: error.message }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+        console.error("Upload error:", error);
+        return jsonResponse({ error: "Upload error", message: error.message }, 500);
       }
     }
 
-    // Handle club search API (Supabase proxy)
-    if (url.pathname === '/api/clubs' && request.method === 'GET') {
+    // GET /api/clubs - Supabase club search for regen club / favourite team lookup
+    if (url.pathname === "/api/clubs" && request.method === "GET") {
       if (!env.SUPABASE_URL || !env.SUPABASE_KEY) {
-        return new Response(JSON.stringify({ error: 'Supabase not configured' }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+        return jsonResponse({ error: "Supabase not configured" }, 500);
       }
 
-      const searchTerm = url.searchParams.get('search');
-      const limit = url.searchParams.get('limit') || '50';
+      const searchTerm = (url.searchParams.get("search") || "").trim();
+      const parsedLimit = parseInt(url.searchParams.get("limit") || "50", 10);
+      const limit = Number.isNaN(parsedLimit) ? 50 : Math.min(Math.max(parsedLimit, 1), 100);
 
-      if (!searchTerm || searchTerm.length < 2) {
-        return new Response(JSON.stringify([]), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+      if (searchTerm.length < 2) {
+        return jsonResponse([]);
       }
 
       try {
-        const supabaseUrl = `${env.SUPABASE_URL}/rest/v1/clubs?Name=ilike.*${encodeURIComponent(searchTerm)}*&select=*&order=Rep.desc.nullslast&limit=${limit}`;
-        
+        const safeSearch = encodeURIComponent(searchTerm.replace(/[*%,()]/g, ""));
+        const supabaseUrl = `${env.SUPABASE_URL}/rest/v1/clubs?Name=ilike.*${safeSearch}*&select=*&order=Rep.desc.nullslast&limit=${limit}`;
+
         const response = await fetch(supabaseUrl, {
           headers: {
-            'apikey': env.SUPABASE_KEY,
-            'Authorization': `Bearer ${env.SUPABASE_KEY}`,
-            'Content-Type': 'application/json'
+            "apikey": env.SUPABASE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_KEY}`,
+            "Content-Type": "application/json"
           }
         });
 
@@ -127,156 +123,136 @@ export default {
         }
 
         const data = await response.json();
-        
-        return new Response(JSON.stringify(data), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' }
-        });
-
+        return jsonResponse(data, 200, { "Cache-Control": "public, max-age=300" });
       } catch (error) {
-        console.error('Club search error:', error);
-        return new Response(JSON.stringify({ error: 'Search failed', message: error.message }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+        console.error("Club search error:", error);
+        return jsonResponse({ error: "Search failed", message: error.message }, 500);
       }
     }
 
-    // Handle API endpoint for image generation - use /api path instead
-    if (url.pathname === '/api' && url.searchParams.has('prompt') && request.method === 'GET') {
-      // 3. Parse Parameters
-      const prompt = url.searchParams.get('prompt');
-      const model = url.searchParams.get('model') || 'flux';
-      const width = url.searchParams.get('width') || '1024';
-      const height = url.searchParams.get('height') || '1024';
-      
-      // 4. Get API key - use provided auth header or fall back to stored POLLEN_API_KEY
-      const authHeader = request.headers.get('Authorization');
-      let apiKey;
-      
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        apiKey = authHeader.replace('Bearer ', '');
-      } else if (env.POLLEN_API_KEY) {
-        // Use stored API key from Cloudflare environment variables
-        apiKey = env.POLLEN_API_KEY;
-      } else {
-        return new Response('Unauthorized: No API key configured', { 
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'text/plain' }
-        });
+    // POST /api/retain - Filtered club IDs for retain_players.ddt
+    if (url.pathname === "/api/retain" && request.method === "POST") {
+      if (!env.SUPABASE_URL || !env.SUPABASE_KEY) {
+        return jsonResponse({ error: "Supabase not configured" }, 500);
       }
-      const seed = url.searchParams.get('seed') || '';
-      
-      // Pollinations params
-      const nologo = url.searchParams.get('nologo') || 'true';
-      const enhance = url.searchParams.get('enhance') || 'true';
-      const quality = url.searchParams.get('quality') || 'hd';
-      const safe = url.searchParams.get('safe') || 'false';
-      const negativePrompt = url.searchParams.get('negative_prompt') || '';
-
-      if (!prompt) {
-        return new Response('Missing prompt parameter', { status: 400, headers: corsHeaders });
-      }
-
-      // 5. Build Pollinations URL
-      const encodedPrompt = encodeURIComponent(prompt);
-      let pollinationsUrl = `https://gen.pollinations.ai/image/${encodedPrompt}?model=${model}&width=${width}&height=${height}&nologo=${nologo}&quality=${quality}&safe=${safe}`;
-      if (seed) pollinationsUrl += `&seed=${seed}`;
-      if (negativePrompt) pollinationsUrl += `&negative_prompt=${encodeURIComponent(negativePrompt)}`;
 
       try {
-        // 6. Fetch from Pollinations with user's API key
-        const response = await fetch(pollinationsUrl, {
+        const filters = await request.json();
+        const params = ['select="Unique ID"'];
+
+        if (Array.isArray(filters.nations) && filters.nations.length > 0) {
+          const safeNations = filters.nations
+            .map(n => `"${String(n).replace(/["\\]/g, "")}"`)
+            .join(",");
+          params.push(`Nation=in.(${encodeURIComponent(safeNations)})`);
+        }
+
+        const addIntFilter = (col, op, val) => {
+          if (val !== "" && val !== null && val !== undefined) {
+            const num = parseInt(val, 10);
+            if (!Number.isNaN(num)) params.push(`${col}=${op}.${num}`);
+          }
+        };
+
+        addIntFilter("Rep", "gte", filters.minRep);
+        addIntFilter("Rep", "lte", filters.maxRep);
+        addIntFilter("Balance", "gte", filters.minBalance);
+        addIntFilter("Balance", "lte", filters.maxBalance);
+        addIntFilter("TF", "gte", filters.minTF);
+        addIntFilter("TF", "lte", filters.maxTF);
+        addIntFilter("YF", "gte", filters.minYF);
+        addIntFilter("YF", "lte", filters.maxYF);
+
+        const validStatuses = ["Professional", "Semi-Professional", "Amateur"];
+        if (filters.status && validStatuses.includes(filters.status)) {
+          params.push(`Status=eq.${encodeURIComponent(filters.status)}`);
+        }
+
+        const supabaseUrl = `${env.SUPABASE_URL}/rest/v1/clubs?${params.join("&")}`;
+        const response = await fetch(supabaseUrl, {
           headers: {
-            'Authorization': `Bearer ${apiKey}`
+            "apikey": env.SUPABASE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_KEY}`,
+            "Content-Type": "application/json",
+            "Range": "0-9999"
           }
         });
 
         if (!response.ok) {
-          return new Response(`Pollinations Error: ${response.status}`, { status: response.status, headers: corsHeaders });
+          throw new Error(`Supabase error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return jsonResponse(data);
+      } catch (error) {
+        console.error("Retain query error:", error);
+        return jsonResponse({ error: "Retain query failed", message: error.message }, 500);
+      }
+    }
+
+    // GET /api - Pollinations image generation proxy (requires client Bearer token)
+    if (url.pathname === "/api" && url.searchParams.has("prompt") && request.method === "GET") {
+      const apiKey = getClientApiKey();
+      if (!apiKey) {
+        return new Response("Unauthorized: Please connect your Pollinations account", {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "text/plain" }
+        });
+      }
+
+      const prompt = (url.searchParams.get("prompt") || "").trim();
+      if (!prompt) {
+        return new Response("Missing prompt parameter", {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "text/plain" }
+        });
+      }
+
+      const params = new URLSearchParams({
+        model: url.searchParams.get("model") || "flux",
+        width: url.searchParams.get("width") || "1024",
+        height: url.searchParams.get("height") || "1024",
+        nologo: url.searchParams.get("nologo") || "true",
+        enhance: url.searchParams.get("enhance") || "true",
+        quality: url.searchParams.get("quality") || "hd",
+        safe: url.searchParams.get("safe") || "false"
+      });
+
+      const seed = url.searchParams.get("seed");
+      const negativePrompt = url.searchParams.get("negative_prompt");
+      if (seed) params.set("seed", seed);
+      if (negativePrompt) params.set("negative_prompt", negativePrompt);
+
+      const pollinationsUrl = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${params.toString()}`;
+
+      try {
+        const response = await fetch(pollinationsUrl, {
+          headers: { "Authorization": `Bearer ${apiKey}` }
+        });
+
+        if (!response.ok) {
+          return new Response(`Pollinations Error: ${response.status}`, {
+            status: response.status,
+            headers: { ...corsHeaders, "Content-Type": "text/plain" }
+          });
         }
 
         const imageArrayBuffer = await response.arrayBuffer();
-        
         return new Response(imageArrayBuffer, {
           headers: {
             ...corsHeaders,
-            'Content-Type': 'image/png',
-            'Cache-Control': 'public, max-age=3600'
-          },
-        });
-
-      } catch (error) {
-        return new Response(`Worker Error: ${error.message}`, { status: 500, headers: corsHeaders });
-      }
-    }
-
-    // Handle text generation API endpoint
-    if (url.pathname === '/api/text' && url.searchParams.has('prompt') && request.method === 'GET') {
-      // Parse Parameters
-      const prompt = url.searchParams.get('prompt');
-      const system = url.searchParams.get('system') || '';
-      const model = url.searchParams.get('model') || 'gemini-fast';
-      const temperature = url.searchParams.get('temperature') || '0.3';
-      const json = url.searchParams.get('json') || 'true';
-      const seed = url.searchParams.get('seed') || '-1';
-      
-      // Get API key - use provided auth header or fall back to stored POLLEN_API_KEY
-      const authHeader = request.headers.get('Authorization');
-      let apiKey;
-      
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        apiKey = authHeader.replace('Bearer ', '');
-      } else if (env.POLLEN_API_KEY) {
-        // Use stored API key from Cloudflare environment variables
-        apiKey = env.POLLEN_API_KEY;
-      } else {
-        return new Response('Unauthorized: No API key configured', { 
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'text/plain' }
-        });
-      }
-
-      if (!prompt) {
-        return new Response('Missing prompt parameter', { status: 400, headers: corsHeaders });
-      }
-
-      // Build Pollinations URL for text generation
-      let pollinationsUrl = `https://gen.pollinations.ai/text/${encodeURIComponent(prompt)}?model=${model}&temperature=${temperature}&json=${json}&seed=${seed}`;
-      if (system) pollinationsUrl += `&system=${encodeURIComponent(system)}`;
-
-      try {
-        // Fetch from Pollinations with API key
-        const response = await fetch(pollinationsUrl, {
-          headers: {
-            'Authorization': `Bearer ${apiKey}`
+            "Content-Type": response.headers.get("Content-Type") || "image/png",
+            "Cache-Control": "private, max-age=3600"
           }
         });
-
-        if (!response.ok) {
-          return new Response(`Pollinations Error: ${response.status}`, { status: response.status, headers: corsHeaders });
-        }
-
-        const textResponse = await response.text();
-        
-        return new Response(textResponse, {
-          headers: {
-            ...corsHeaders,
-            'Content-Type': 'text/plain',
-            'Cache-Control': 'public, max-age=3600'
-          },
-        });
-
       } catch (error) {
-        return new Response(`Worker Error: ${error.message}`, { status: 500, headers: corsHeaders });
+        return new Response(`Worker Error: ${error.message}`, {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "text/plain" }
+        });
       }
     }
 
-    // Serve index.html on root path
-    if (url.pathname === '/') {
-      return env.ASSETS.fetch(request);
-    }
-
-    // For all other paths, try serving static assets
     return env.ASSETS.fetch(request);
-  },
+  }
 };
