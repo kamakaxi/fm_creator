@@ -3,11 +3,16 @@ import Icon from "./components/Icon.jsx";
 import Modal from "./components/Modal.jsx";
 import RegenCreator from "./components/RegenCreator.jsx";
 import RetainPlayersCreator from "./components/RetainPlayersCreator.jsx";
+import ScenarioCreator from "./components/ScenarioCreator.jsx";
+import RebrandStudio from "./components/RebrandStudio.jsx";
 import { VERSION } from "./data/constants.js";
 
 const getViewFromHash = (hash) => {
   const route = hash.replace("#", "").split("?")[0];
-  return route === "retain" ? "retain" : "regen";
+  if (route === "retain") return "retain";
+  if (route === "scenario") return "scenario";
+  if (route === "rebrand") return "rebrand";
+  return "regen";
 };
 
 export default function App() {
@@ -27,8 +32,8 @@ export default function App() {
   };
 
   const changeView = (newView) => {
-    window.location.hash = newView === "retain" ? "retain" : "regen";
-    setView(newView);
+  window.location.hash = newView;
+  setView(newView);
   };
 
   useEffect(() => {
@@ -93,6 +98,28 @@ export default function App() {
             >
               Retain Players
             </button>
+            <button
+              type="button"
+              onClick={() => changeView("scenario")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view === "scenario"
+                  ? "bg-zinc-800 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Scenario Creator
+            </button>
+            <button
+              type="button"
+              onClick={() => changeView("rebrand")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view === "rebrand"
+                  ? "bg-zinc-800 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Rebrand Studio
+            </button>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -130,12 +157,22 @@ export default function App() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-white">
-            {view === "regen" ? "Regen / Newgen Creator" : "Retain Players (.ddt)"}
+            {view === "regen"
+              ? "Regen / Newgen Creator"
+              : view === "retain"
+              ? "Retain Players (.ddt)"
+              : view === "scenario"
+              ? "Club Scenario Creator (.edt)"
+              : "Rebrand Studio (.lnc)"}
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
             {view === "regen"
               ? "Build custom future players and AI portraits for Football Manager 27 Console."
-              : "Filter clubs from the database to generate a retain_players.ddt file for FM27 Console."}
+              : view === "retain"
+              ? "Filter clubs from the database to generate a retain_players.ddt file for FM27 Console."
+              : view === "scenario"
+              ? "Create custom club scenarios, sugar daddies, team swaps, embargoes, and heritage rules for FM27 Console."
+              : "Rename clubs, competitions, stadiums, awards, or players and customize club colors on existing or new saves."}
           </p>
         </div>
 
@@ -146,6 +183,8 @@ export default function App() {
           />
         )}
         {view === "retain" && <RetainPlayersCreator />}
+        {view === "scenario" && <ScenarioCreator />}
+        {view === "rebrand" && <RebrandStudio />}
       </main>
 
       <footer className="border-t border-zinc-900 py-5 px-4 text-xs text-zinc-500">

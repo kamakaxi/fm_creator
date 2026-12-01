@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import JSZip from "jszip";
 import Icon from "./Icon.jsx";
+import InfoTooltip from "./InfoTooltip.jsx";
 import IdLookupField from "./IdLookupField.jsx";
 import { nationsData } from "../data/nations.js";
+import { HAIRSTYLES_BY_GENDER, JERSEY_COLORS } from "../data/hairstyles.js";
 import {
   DEFAULT_REGEN_DATA,
   FM_DB_PATH,
@@ -17,6 +19,7 @@ import {
 import {
   buildRegenCommand,
   formatPositionShort,
+  generateIntakeClass,
   parseEdtRegens
 } from "../utils/regenEdt.js";
 import { uploadImageToCloudflare } from "../utils/upload.js";
@@ -45,8 +48,45 @@ const ETHNICITY_COLORS = {
   "": { hue: 28, satRange: [30, 35, 38, 35], lightRange: [88, 75, 58, 40] }
 };
 
+const EXPRESSION_POOL = [
+  "a focused, composed expression",
+  "a calm, confident expression",
+  "a slight, natural closed-mouth smile",
+  "a neutral, determined expression"
+];
+
+const SUBTLE_FEATURE_POOL = [
+  "",
+  "subtle natural freckles across the nose and cheeks, ",
+  "faint natural under-eye creases, ",
+  "natural slightly asymmetric eyebrows, "
+];
+
+const getBuildDescriptor = (heightCm, weightKg) => {
+  const h = parseFloat(heightCm);
+  const w = parseFloat(weightKg);
+  if (!h || !w || h < 120 || h > 230 || w < 35 || w > 160) {
+    return "a natural athletic facial structure";
+  }
+
+  const bmi = w / ((h / 100) * (h / 100));
+  if (bmi < 18.5) {
+    return "a slim, narrow face with sharp cheekbones, a lean jawline, and a slender neck";
+  }
+  if (bmi < 21.5) {
+    return "a lean athletic face with a defined jawline and slim cheeks";
+  }
+  if (bmi < 24.5) {
+    return "a balanced athletic build with natural facial structure and a strong neck";
+  }
+  if (bmi < 27.5) {
+    return "a broad, stocky build with fuller cheeks, a wider jaw, and a thick neck";
+  }
+  return "a heavy-set build with a rounder, fuller face, a softer jawline, and broad shoulders";
+};
+
 export default function RegenCreator({ pollinationsKey, onConnectPollinations }) {
-  const [rData, setRData] = useState({ ...DEFAULT_REGEN_DATA });
+  const [rData, setRData] = useState({ ...DEFAULT_REGEN_DATA, mode: "detailed" });
   const [activeTab, setActiveTab] = useState("personal");
   const [faceLoading, setFaceLoading] = useState(false);
   const [faceUrl, setFaceUrl] = useState(null);
@@ -58,6 +98,18 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
   const [importStatus, setImportStatus] = useState("");
   const [zipLoading, setZipLoading] = useState(false);
   const [regenQueue, setRegenQueue] = useState([]);
+  const [autoRetainClub, setAutoRetainClub] = useState(true);
+
+  // Youth Intake Class generator state
+  const [intakeCount, setIntakeCount] = useState(6);
+  const [intakeClubId, setIntakeClubId] = useState("");
+  const [intakeNation, setIntakeNation] = useState("784");
+  const [intakeNationRandom, setIntakeNationRandom] = useState(false);
+  const [intakeGender, setIntakeGender] = useState("MALE");
+  const [intakeMinCa, setIntakeMinCa] = useState(65);
+  const [intakeMaxCa, setIntakeMaxCa] = useState(95);
+  const [intakePa, setIntakePa] = useState("-9");
+
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -68,14 +120,34 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         if (!VALID_AI_MODELS.includes(parsed.aiModel)) {
           parsed.aiModel = "flux";
         }
-        setRData((prev) => ({ ...prev, ...parsed }));
+        setRData((prev) => ({ ...prev, ...parsed, mode: parsed.mode || "detailed" }));
       } catch (e) {
         console.error("Failed to load saved settings:", e);
       }
     }
   }, []);
 
-  const updateRData = (key, val) => setRData((p) => ({ ...p, [key]: val }));
+  const updateRData = (key, val) => {
+    setRData((prev) => {
+      const next = { ...prev, [key]: val };
+      if (key === "gender" && val !== prev.gender) {
+        next.haircut = "";
+      }
+      if (key === "hairColour" && val === "7") {
+        next.haircut = "";
+      }
+      return next;
+    });
+  };
+
+  const isSimpleMode = rData.mode === "simple";
+  const isBald = rData.hairColour === "7";
+  const hairstyleGroups = HAIRSTYLES_BY_GENDER[rData.gender] || HAIRSTYLES_BY_GENDER.MALE;
+
+  const switchMode = (mode) => {
+    updateRData("mode", mode);
+    if (mode === "simple") setActiveTab("personal");
+  };
 
   const saveSettings = () => {
     localStorage.setItem("fm_regen_settings", JSON.stringify(rData));
@@ -84,7 +156,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
   };
 
   const resetToDefaults = () => {
-    setRData({ ...DEFAULT_REGEN_DATA });
+    setRData({ ...DEFAULT_REGEN_DATA, mode: "detailed" });
     setFaceUrl(null);
     setFaceCloudflareUrl(null);
   };
@@ -113,6 +185,22 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
     setTimeout(() => setAddedNotification(false), 1800);
   };
 
+  const handleGenerateIntakeClass = () => {
+    const generated = generateIntakeClass({
+      count: intakeCount,
+      clubId: intakeClubId.trim(),
+      nation: intakeNation,
+      nationRandom: intakeNationRandom,
+      gender: intakeGender,
+      minCa: parseInt(intakeMinCa, 10) || 65,
+      maxCa: parseInt(intakeMaxCa, 10) || 95,
+      paDynamic: intakePa
+    });
+    setRegenQueue((prev) => [...prev, ...generated]);
+    setImportStatus(`Generated ${generated.length} youth intake regens into the queue.`);
+    setTimeout(() => setImportStatus(""), 3000);
+  };
+
   const handleImportEdt = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -122,7 +210,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       const text = await file.text();
       const parsed = parseEdtRegens(text);
       if (parsed.length === 0) {
-        setImportStatus("No DETAILED_FUTURE_REGEN lines found in that file.");
+        setImportStatus("No FUTURE_REGEN or DETAILED_FUTURE_REGEN lines found.");
       } else {
         setRegenQueue((prev) => [...prev, ...parsed]);
         setImportStatus(`Imported ${parsed.length} regen${parsed.length === 1 ? "" : "s"} into the queue.`);
@@ -137,7 +225,8 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
   const removeFromQueue = (id) => setRegenQueue((prev) => prev.filter((item) => item.id !== id));
 
   const editQueuedItem = (item) => {
-    setRData({ ...item.data });
+    setRData({ ...DEFAULT_REGEN_DATA, ...item.data, mode: item.data.mode || "detailed" });
+    if (item.data.mode === "simple") setActiveTab("personal");
     setFaceUrl(item.faceUrl || null);
     setFaceCloudflareUrl(item.faceCloudflareUrl || null);
     setRegenQueue((prev) => prev.filter((q) => q.id !== item.id));
@@ -202,6 +291,17 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       const edtContent = `# FM27 Console Creator\r\n${items.map((i) => i.command).join("\r\n")}`;
       zip.file(`${baseName}.edt`, edtContent);
 
+      const clubIdsToRetain = autoRetainClub
+        ? [...new Set(items.map((i) => (i.data.clubId || "").trim()).filter(Boolean))]
+        : [];
+
+      if (clubIdsToRetain.length > 0) {
+        const ddtContent = `# Auto-Retain Target Clubs for Regens\r\n${clubIdsToRetain
+          .map((id) => `"RETAIN_PLAYERS" "${id}"`)
+          .join("\r\n")}`;
+        zip.file(`retain_${baseName}_clubs.ddt`, ddtContent);
+      }
+
       const itemsWithFaces = items.filter((i) => i.faceCloudflareUrl || i.faceUrl);
       if (itemsWithFaces.length > 0) {
         const imgFolder = zip.folder("graphics").folder(baseName).folder("faces");
@@ -235,9 +335,14 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         }
       }
 
+      const ddtNote =
+        clubIdsToRetain.length > 0
+          ? `\n2. DDT: Put retain_${baseName}_clubs.ddt in ${FM_DB_PATH}\\ddt (retains your target club's squad even if its league is not loaded)`
+          : "";
+
       zip.file(
         "ReadMe.txt",
-        `FM27 CONSOLE CREATOR - INSTALL GUIDE\n\n1. EDT: Put .edt file in ${FM_DB_PATH}\\edt\\permanent\n2. GRAPHICS: Put graphics folder in [User]${FM_DOCS_PATH}\n3. Once your regen(s) spawn in-game, replace each UNIQUE_ID_* placeholder in config.xml with the player's Unique ID and reload skin.`
+        `FM27 CONSOLE CREATOR - INSTALL GUIDE\n\n1. EDT: Put ${baseName}.edt in ${FM_DB_PATH}\\edt\\permanent${ddtNote}\n3. GRAPHICS: Put graphics folder in [User]${FM_DOCS_PATH}\n4. Once your regen(s) spawn in-game, replace each UNIQUE_ID_* placeholder in config.xml with the player's Unique ID and reload skin.`
       );
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -312,20 +417,53 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       "3": "dark brown hair",
       "4": "red ginger hair",
       "5": "black hair",
-      "7": "bald shaved head",
-      "": "natural hair color"
+      "7": "cleanly shaved bald head",
+      "": "natural hair"
     };
 
     const ethnicityDesc = ethnicityMap[rData.ethnicity] || "diverse";
-    const hairDesc = hairColorMap[rData.hairColour] || "natural hair color";
+    const hairDesc = hairColorMap[rData.hairColour] || "natural hair";
     const skinDesc = getSkinToneDescription();
+    const buildDesc = getBuildDescriptor(rData.height, rData.weight);
     const nationality = rData.nationRandom
       ? "international"
       : nationsData.find((n) => n.id === rData.nation)?.name || "international";
-    const haircutDesc = rData.haircut ? `, ${rData.haircut}` : "";
 
-    const desc = `A hyper-realistic, medium-shot studio portrait of a ${age} years old, professional ${rData.gender.toLowerCase()} soccer player of ${ethnicityDesc} descent from ${nationality} with ${skinDesc} looking directly at the camera. ${hairDesc}${haircutDesc}. Wearing a soccer jersey with realistic fabric texture, mesh details, and subtle stitching. The lighting is professional cinematic studio lighting: a soft key light from the front-left to define facial features, and a cool rim light backlighting the hair to separate them from the background. The skin texture is imperfect and highly detailed: visible pores, slight skin tone variations, minute stubble or peach fuzz, and natural subsurface scattering. No plastic smoothness. Expression is focused and neutral-positive. The background is a plain, solid neutral grey, out of focus. Shot on a Sony A7R IV, 85mm portrait lens, f/1.8, sharp focus on the eyes, 8k resolution, raw photo quality, Fujifilm color science.`;
-    const negativePrompt = "3d render, cgi, cartoon, anime, illustration, painting, drawing, plastic skin, wax doll, smooth skin, low quality, blurry, distorted, bad anatomy, deformed, ugly, cross-eyed, strabismus, squinting, lazy eye, asymmetric eyes, malformed pupils, zombie, dead eyes, watermark, text, signature";
+    let hairPrompt;
+    if (rData.hairColour === "7") {
+      hairPrompt = "Cleanly shaved bald head";
+    } else if (rData.haircut) {
+      hairPrompt = `Natural ${hairDesc} styled in a ${rData.haircut}`;
+    } else {
+      hairPrompt = `Natural ${hairDesc}`;
+    }
+
+    const isGoalkeeper = rData.position === "GOALKEEPER";
+    const kitKind = isGoalkeeper ? "goalkeeper jersey" : "soccer jersey";
+    const jerseyDesc = rData.jerseyColor
+      ? `unbranded, plain solid ${rData.jerseyColor} ${kitKind}`
+      : `unbranded, plain solid-colored ${kitKind}`;
+
+    const expression = EXPRESSION_POOL[Math.floor(Math.random() * EXPRESSION_POOL.length)];
+    const subtleFeature = SUBTLE_FEATURE_POOL[Math.floor(Math.random() * SUBTLE_FEATURE_POOL.length)];
+    const skinDetail =
+      rData.gender === "MALE" && age >= 19
+        ? "visible pores, slight natural skin tone variations, faint natural stubble, and realistic subsurface scattering"
+        : "visible pores, slight natural skin tone variations, youthful clean skin, and realistic subsurface scattering";
+
+    const desc = [
+      `A hyper-realistic, centered head-and-shoulders studio portrait of a ${age}-year-old professional ${rData.gender.toLowerCase()} soccer player of ${ethnicityDesc} descent from ${nationality}, facing straight forward.`,
+      `They have ${skinDesc} and ${buildDesc}.`,
+      `${hairPrompt}.`,
+      `Clear, symmetrical eyes looking directly into the camera lens, with ${expression}.`,
+      `Wearing an ${jerseyDesc} with realistic fabric texture, mesh details, and subtle stitching.`,
+      `Professional studio lighting with a soft key light from the front-left and a subtle rim light separating the head and shoulders from the plain, solid neutral grey out-of-focus background.`,
+      `Highly detailed real skin texture with ${subtleFeature}${skinDetail}.`,
+      `Shot on a Sony A7R IV, 85mm portrait lens, f/1.8, sharp focus on the eyes, raw photograph, natural Fujifilm color science.`
+    ].join(" ");
+
+    const negativePrompt =
+      "3d render, cgi, cartoon, anime, illustration, painting, drawing, plastic skin, wax doll, smooth skin, low quality, blurry, distorted, bad anatomy, deformed, cross-eyed, strabismus, squinting, lazy eye, asymmetric eyes, malformed pupils, sponsor logo, club crest, watermark, text, signature";
 
     try {
       const randomSeed = Math.floor(Math.random() * 2147483647);
@@ -394,31 +532,62 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
 
   return (
     <div className="grid lg:grid-cols-12 gap-6 items-start">
-      {/* Left Column: Form & Queue */}
+      {/* Left Column: Mode Switch, Form & Queue */}
       <div className="lg:col-span-7 space-y-5">
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
-          {[
-            { id: "personal", label: "Personal", icon: "user" },
-            { id: "appearance", label: "Appearance", icon: "palette" },
-            { id: "football", label: "Football", icon: "futbol" }
-          ].map((tab) => (
+        {/* Mode Switcher */}
+        <div className="flex items-center justify-between gap-3 bg-zinc-900/70 border border-zinc-800/90 rounded-2xl px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-zinc-300">Regen Mode</span>
+            <InfoTooltip text="Detailed uses DETAILED_FUTURE_REGEN (full control over position, CA/PA, height, appearance, and spawn club). Simple uses classic FUTURE_REGEN (sets only name, DOB, nation, and favourite club while FM randomizes the rest)." />
+          </div>
+          <div className="flex items-center gap-1 p-1 bg-zinc-950 border border-zinc-800 rounded-xl">
             <button
-              key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-3 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all ${
-                activeTab === tab.id
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
+              onClick={() => switchMode("detailed")}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                !isSimpleMode ? "bg-emerald-600 text-white" : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              <Icon name={tab.icon} className="text-xs" />
-              {tab.label}
+              Detailed
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => switchMode("simple")}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                isSimpleMode ? "bg-emerald-600 text-white" : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Simple (FUTURE_REGEN)
+            </button>
+          </div>
         </div>
 
-        {activeTab === "personal" && (
+        {/* Sub-tabs (only in Detailed mode) */}
+        {!isSimpleMode && (
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
+            {[
+              { id: "personal", label: "Personal", icon: "user" },
+              { id: "appearance", label: "Appearance", icon: "palette" },
+              { id: "football", label: "Football", icon: "futbol" }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`py-2 px-3 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all ${
+                  activeTab === tab.id
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
+                }`}
+              >
+                <Icon name={tab.icon} className="text-xs" />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {(activeTab === "personal" || isSimpleMode) && (
           <div className={`${cardClass} space-y-4`}>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -462,10 +631,12 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
               </label>
             </div>
 
-            <div>
-              <label className={labelClass}>City of Birth</label>
-              <input type="text" value={rData.birthCity} onChange={(e) => updateRData("birthCity", e.target.value)} placeholder="e.g., Amsterdam" className={inputClass} />
-            </div>
+            {!isSimpleMode && (
+              <div>
+                <label className={labelClass}>City of Birth</label>
+                <input type="text" value={rData.birthCity} onChange={(e) => updateRData("birthCity", e.target.value)} placeholder="e.g., Amsterdam" className={inputClass} />
+              </div>
+            )}
 
             <IdLookupField
               label="Favourite Club ID"
@@ -477,7 +648,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
           </div>
         )}
 
-        {activeTab === "appearance" && (
+        {!isSimpleMode && activeTab === "appearance" && (
           <div className={`${cardClass} space-y-4`}>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -553,20 +724,46 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
               </div>
             </div>
 
-            <div>
-              <label className={labelClass}>Haircut (AI Portrait Only)</label>
-              <input
-                type="text"
-                value={rData.haircut}
-                onChange={(e) => updateRData("haircut", e.target.value)}
-                placeholder="e.g., short fade, long ponytail, curly afro"
-                className={inputClass}
-              />
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Hairstyle (AI Portrait)</label>
+                <select
+                  value={rData.haircut}
+                  disabled={isBald}
+                  onChange={(e) => updateRData("haircut", e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">{isBald ? "Bald (No Hairstyle)" : "Random / Natural"}</option>
+                  {hairstyleGroups.map((group) => (
+                    <optgroup key={group.group} label={group.group}>
+                      {group.options.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelClass}>Jersey Colour (AI Portrait)</label>
+                <select
+                  value={rData.jerseyColor || ""}
+                  onChange={(e) => updateRData("jerseyColor", e.target.value)}
+                  className={inputClass}
+                >
+                  {JERSEY_COLORS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         )}
 
-        {activeTab === "football" && (
+        {!isSimpleMode && activeTab === "football" && (
           <div className={`${cardClass} space-y-4`}>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -650,6 +847,80 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
           </div>
         )}
 
+        {/* Youth Intake Class Generator */}
+        <details className={`${cardClass} group`}>
+          <summary className="text-sm font-semibold text-zinc-200 cursor-pointer list-none flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Icon name="users" className="text-emerald-400 text-xs" />
+              Youth Intake Class Generator
+              <InfoTooltip text="Quickly generate a batch of 3 to 15 youth prospects across varied positions (including a goalkeeper) and drop them straight into your Regen Queue for editing or export." />
+            </span>
+            <Icon name="chevron-down" className="text-xs text-zinc-500 group-open:rotate-180 transition-transform" />
+          </summary>
+
+          <div className="mt-4 space-y-3.5 pt-3 border-t border-zinc-800">
+            <IdLookupField
+              label="Target Club ID"
+              value={intakeClubId}
+              onChange={(e) => setIntakeClubId(e.target.value)}
+              placeholder="Search club or enter ID (optional)"
+              name="intakeClubId"
+            />
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label className={labelClass}>Players (1-15)</label>
+                <input type="number" min="1" max="15" value={intakeCount} onChange={(e) => setIntakeCount(e.target.value)} className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>Gender</label>
+                <select value={intakeGender} onChange={(e) => setIntakeGender(e.target.value)} className={inputClass}>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                </select>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label className={labelClass}>Dynamic PA</label>
+                <select value={intakePa} onChange={(e) => setIntakePa(e.target.value)} className={inputClass}>
+                  <option value="-10">-10 (170-200)</option>
+                  <option value="-95">-95 (160-190)</option>
+                  <option value="-9">-9 (150-180)</option>
+                  <option value="-85">-85 (140-170)</option>
+                  <option value="-8">-8 (130-160)</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+              <div className="col-span-2">
+                <label className={labelClass}>Nationality</label>
+                <select value={intakeNation} disabled={intakeNationRandom} onChange={(e) => setIntakeNation(e.target.value)} className={inputClass}>
+                  {nationsData.map((n) => (
+                    <option key={n.id} value={n.id}>{n.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelClass}>Min CA</label>
+                <input type="number" min="1" max="200" value={intakeMinCa} onChange={(e) => setIntakeMinCa(e.target.value)} className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>Max CA</label>
+                <input type="number" min="1" max="200" value={intakeMaxCa} onChange={(e) => setIntakeMaxCa(e.target.value)} className={inputClass} />
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
+              <input type="checkbox" checked={intakeNationRandom} onChange={(e) => setIntakeNationRandom(e.target.checked)} className="accent-emerald-500" />
+              Randomize nationality for each player
+            </label>
+            <button
+              type="button"
+              onClick={handleGenerateIntakeClass}
+              className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors"
+            >
+              <Icon name="wand-magic-sparkles" /> Generate Class Into Queue
+            </button>
+          </div>
+        </details>
+
         {/* Regen Queue */}
         {regenQueue.length > 0 && (
           <div className={`${cardClass} space-y-3`}>
@@ -679,6 +950,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
               {regenQueue.map((item) => {
                 const thumb = item.faceCloudflareUrl || item.faceUrl;
+                const isSimple = item.data.mode === "simple";
                 const paLabel = item.data.paMode === "dynamic" ? item.data.pa_dynamic : item.data.pa_custom;
                 return (
                   <div key={item.id} className="flex items-center justify-between gap-3 bg-zinc-950 border border-zinc-800 rounded-xl p-2.5">
@@ -691,10 +963,16 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-zinc-100 truncate">{item.displayName}</div>
+                        <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
+                          {item.displayName}
+                          {isSimple && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">Simple</span>
+                          )}
+                        </div>
                         <div className="text-xs text-zinc-400">
-                          {formatPositionShort(item.data.position)} · CA {item.data.ca} / PA {paLabel}
-                          {item.data.clubId ? ` · Club #${item.data.clubId}` : ""}
+                          {isSimple
+                            ? `FUTURE_REGEN${item.data.favTeam ? ` · Fav #${item.data.favTeam}` : ""}`
+                            : `${formatPositionShort(item.data.position)} · CA ${item.data.ca} / PA ${paLabel}${item.data.clubId ? ` · Club #${item.data.clubId}` : ""}`}
                         </div>
                       </div>
                     </div>
@@ -752,6 +1030,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
           </summary>
           <ol className="mt-3 space-y-2 text-xs text-zinc-400 list-decimal list-inside">
             <li>Place the <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">.edt</code> file in <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">{FM_DB_PATH}\edt\permanent</code></li>
+            <li>If your ZIP includes a <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">.ddt</code> file, place it in <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">{FM_DB_PATH}\ddt</code></li>
             <li>Start a new career. Your player(s) will spawn during Youth Intake.</li>
             <li>For AI portraits, extract <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">graphics</code> to <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">{FM_DOCS_PATH}</code>, replace each <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">UNIQUE_ID_*</code> in <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">config.xml</code> once they appear in-game, and reload your skin.</li>
           </ol>
@@ -846,6 +1125,19 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
               {importStatus}
             </div>
           )}
+
+          <label className="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 cursor-pointer">
+            <span className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={autoRetainClub}
+                onChange={(e) => setAutoRetainClub(e.target.checked)}
+                className="accent-emerald-500"
+              />
+              Auto-retain target club (.ddt) in ZIP
+            </span>
+            <InfoTooltip text="Bundles a .ddt file with RETAIN_PLAYERS for your regen's target club(s) so smaller clubs still load their full squad even if their league is not active." />
+          </label>
 
           <button
             type="button"

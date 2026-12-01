@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { loadClubsDb } from "../data/clubsDb.js";
 import { inputClass, labelClass } from "../data/constants.js";
 
-export default function IdLookupField({ label, value, onChange, placeholder, name }) {
+export default function IdLookupField({ label, value, onChange, onSelectClub, placeholder, name }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -64,6 +64,7 @@ export default function IdLookupField({ label, value, onChange, placeholder, nam
 
   const selectClub = (club) => {
     onChange({ target: { name, value: String(club.id) } });
+    if (onSelectClub) onSelectClub(club);
     setSearchTerm("");
     setSearchResults([]);
     setShowDropdown(false);

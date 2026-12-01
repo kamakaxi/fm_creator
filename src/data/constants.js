@@ -1,6 +1,6 @@
-export const VERSION = "2.2.0";
+export const VERSION = "2.2.1";
 export const FM_YEAR = 2027;
-export const FM_DB_PATH = "C:\\XboxGames\\Football Manager 27 Console\\Content\\shared\\data\\database\\db\\2700";
+export const FM_DB_PATH = "\\XboxGames\\Football Manager 27 Console\\Content\\shared\\data\\database\\db\\2700";
 export const FM_DOCS_PATH = "\\Documents\\Sports Interactive\\Football Manager 27 Console\\";
 export const PROXY_URL = window.location.origin;
 
@@ -18,6 +18,7 @@ export const DEFAULT_REGEN_DATA = {
   ethnicity: "",
   hairColour: "1",
   haircut: "",
+  jerseyColor: "",
   gender: "MALE",
   height: "175",
   weight: "68",
