@@ -62,27 +62,25 @@ const SUBTLE_FEATURE_POOL = [
   "natural slightly asymmetric eyebrows, "
 ];
 
-const getBuildDescriptor = (heightCm, weightKg) => {
+const BMI_BUILD_TAGS = [
+  { maxBmi: 17.5, tag: "very skinny, thin gaunt face" },
+  { maxBmi: 19.0, tag: "skinny, slim build, narrow face" },
+  { maxBmi: 21.5, tag: "lean, slender athletic build" },
+  { maxBmi: 24.5, tag: "athletic build" },
+  { maxBmi: 26.5, tag: "stocky, broad heavy build" },
+  { maxBmi: 29.0, tag: "chubby, chubby face, heavy build" },
+  { maxBmi: 33.0, tag: "overweight, fat face, heavy build" },
+  { maxBmi: Infinity, tag: "obese, very fat face, double chin, very heavy build" }
+];
+
+const getBuildTag = (heightCm, weightKg) => {
   const h = parseFloat(heightCm);
   const w = parseFloat(weightKg);
   if (!h || !w || h < 120 || h > 230 || w < 35 || w > 160) {
-    return "a natural athletic facial structure";
+    return "athletic build";
   }
-
   const bmi = w / ((h / 100) * (h / 100));
-  if (bmi < 18.5) {
-    return "a slim, narrow face with sharp cheekbones, a lean jawline, and a slender neck";
-  }
-  if (bmi < 21.5) {
-    return "a lean athletic face with a defined jawline and slim cheeks";
-  }
-  if (bmi < 24.5) {
-    return "a balanced athletic build with natural facial structure and a strong neck";
-  }
-  if (bmi < 27.5) {
-    return "a broad, stocky build with fuller cheeks, a wider jaw, and a thick neck";
-  }
-  return "a heavy-set build with a rounder, fuller face, a softer jawline, and broad shoulders";
+  return BMI_BUILD_TAGS.find((entry) => bmi < entry.maxBmi).tag;
 };
 
 export default function RegenCreator({ pollinationsKey, onConnectPollinations }) {
@@ -424,7 +422,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
     const ethnicityDesc = ethnicityMap[rData.ethnicity] || "diverse";
     const hairDesc = hairColorMap[rData.hairColour] || "natural hair";
     const skinDesc = getSkinToneDescription();
-    const buildDesc = getBuildDescriptor(rData.height, rData.weight);
+    const buildTag = getBuildTag(rData.height, rData.weight);
     const nationality = rData.nationRandom
       ? "international"
       : nationsData.find((n) => n.id === rData.nation)?.name || "international";
@@ -452,8 +450,8 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         : "visible pores, slight natural skin tone variations, youthful clean skin, and realistic subsurface scattering";
 
     const desc = [
-      `A hyper-realistic, centered head-and-shoulders studio portrait of a ${age}-year-old professional ${rData.gender.toLowerCase()} soccer player of ${ethnicityDesc} descent from ${nationality}, facing straight forward.`,
-      `They have ${skinDesc} and ${buildDesc}.`,
+      `A hyper-realistic, centered head-and-shoulders studio portrait of a ${age}-year-old, ${buildTag}, ${rData.gender.toLowerCase()} soccer player of ${ethnicityDesc} descent from ${nationality}, facing straight forward.`,
+      `They have ${skinDesc}.`,
       `${hairPrompt}.`,
       `Clear, symmetrical eyes looking directly into the camera lens, with ${expression}.`,
       `Wearing an ${jerseyDesc} with realistic fabric texture, mesh details, and subtle stitching.`,
