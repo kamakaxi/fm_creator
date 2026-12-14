@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Icon from "./components/Icon.jsx";
 import Modal from "./components/Modal.jsx";
+import HomePage from "./components/HomePage.jsx";
 import TemplatesHub from "./components/TemplatesHub.jsx";
 import SaveTweaker from "./components/SaveTweaker.jsx";
 import RegenCreator from "./components/RegenCreator.jsx";
@@ -9,10 +10,11 @@ import { VERSION } from "./data/constants.js";
 
 const getViewFromHash = (hash) => {
   const route = hash.replace("#", "").split("?")[0];
+  if (route === "templates") return "templates";
   if (route === "tweaker") return "tweaker";
   if (route === "regen") return "regen";
   if (route === "retain") return "retain";
-  return "templates";
+  return "home";
 };
 
 export default function App() {
@@ -65,31 +67,40 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-zinc-950">
       <header className="sticky top-0 z-20 bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-800/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
-          <a
-            href="#regen"
-            onClick={(e) => {
-              e.preventDefault();
-              changeView("regen");
-            }}
-            className="flex flex-col items-start leading-none"
+          
+          <button
+            type="button"
+            onClick={() => changeView("home")}
+            className="flex flex-col items-start justify-center leading-none text-left hover:opacity-90 transition-opacity"
           >
             <img
               src="/logo.png"
               alt="FM27 Console Creator"
-              className="h-7 w-auto object-contain"
+              className="h-6 w-auto object-contain"
             />
-            <span className="text-[11px] font-bold tracking-wide mt-1">
+            <span className="text-[11px] font-bold tracking-tight mt-1">
               <span className="text-white">FM27 Console</span>{" "}
               <span className="text-emerald-400">Creator</span>
             </span>
-          </a>
+          </button>
 
           <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
             <button
               type="button"
+              onClick={() => changeView("home")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view === "home"
+                  ? "bg-zinc-800 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Home
+            </button>
+            <button
+              type="button"
               onClick={() => changeView("templates")}
-              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view !== "tweaker"
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view === "templates" || view === "regen" || view === "retain"
                   ? "bg-zinc-800 text-white shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
@@ -99,7 +110,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => changeView("tweaker")}
-              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                 view === "tweaker"
                   ? "bg-zinc-800 text-white shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
@@ -142,37 +153,46 @@ export default function App() {
       </header>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-        <div className="mb-6">
-          {(view === "regen" || view === "retain") && (
-            <button
-              type="button"
-              onClick={() => changeView("templates")}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-emerald-400 mb-3 transition-colors"
-            >
-              <Icon name="arrow-left" className="text-[10px]" />
-              Back to Templates
-            </button>
-          )}
-          <h1 className="text-2xl font-bold text-white">
-            {view === "templates"
-              ? "Templates"
-              : view === "regen"
-              ? "Regen / Newgen Creator"
-              : view === "retain"
-              ? "Retain Players (.ddt)"
-              : "Save Tweaker"}
-          </h1>
-          <p className="text-sm text-zinc-400 mt-1">
-            {view === "templates"
-              ? "Pick a dedicated generator to build custom players, AI portraits, or database retention files."
-              : view === "regen"
-              ? "Build custom future players and transparent AI portraits for Football Manager 27 Console."
-              : view === "retain"
-              ? "Filter clubs and nationalities from the database to generate a retain_players.ddt file."
-              : "Search and combine club, transfer, name, color, and rule tweaks into one installable FM27 Console mod pack."}
-          </p>
-        </div>
+        {view !== "home" && (
+          <div className="mb-6">
+            {(view === "regen" || view === "retain") && (
+              <button
+                type="button"
+                onClick={() => changeView("templates")}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-emerald-400 mb-3 transition-colors"
+              >
+                <Icon name="arrow-left" className="text-[10px]" />
+                Back to Templates
+              </button>
+            )}
+            <h1 className="text-2xl font-bold text-white">
+              {view === "templates"
+                ? "Templates"
+                : view === "regen"
+                ? "Regen / Newgen Creator"
+                : view === "retain"
+                ? "Retain Players (.ddt)"
+                : "Save Tweaker"}
+            </h1>
+            <p className="text-sm text-zinc-400 mt-1">
+              {view === "templates"
+                ? "Pick a dedicated generator to build custom players, AI portraits, or database retention files."
+                : view === "regen"
+                ? "Build custom future players and transparent AI portraits for Football Manager 27 Console."
+                : view === "retain"
+                ? "Filter clubs and nationalities from the database to generate a retain_players.ddt file."
+                : "Search and combine club, transfer, name, color, and rule tweaks into one installable FM27 Console mod pack."}
+            </p>
+          </div>
+        )}
 
+        {view === "home" && (
+          <HomePage
+            onNavigate={changeView}
+            pollinationsKey={pollinationsKey}
+            onConnectPollinations={connectPollinations}
+          />
+        )}
         {view === "templates" && <TemplatesHub onSelectTemplate={changeView} />}
         {view === "regen" && (
           <RegenCreator
