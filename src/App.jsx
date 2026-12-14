@@ -235,13 +235,7 @@ export default function App() {
           <strong className="text-zinc-100">Local Storage:</strong> Used only on your device to save your Pollinations OAuth token and your default regen settings.
         </p>
         <p>
-          <strong className="text-zinc-100">Third-Party Services:</strong> Pollinations AI handles portrait generation when connected, and Cloudflare hosts the site and portrait cutout processing.
-        </p>
-        <p className="text-xs text-zinc-400">
-          Questions:{" "}
-          <a href="mailto:contact@sanne.gay" className="text-emerald-400 hover:underline">
-            contact@sanne.gay
-          </a>
+          <strong className="text-zinc-100">Third-Party Services:</strong> Pollinations AI handles portrait generation when connected.
         </p>
       </Modal>
     </div>

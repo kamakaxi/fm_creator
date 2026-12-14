@@ -39,59 +39,6 @@ export default {
       return token || null;
     };
 
-    // POST /upload - Cloudflare Images foreground cutout for regen faces
-    if (url.pathname === "/upload" && request.method === "POST") {
-      if (!env.CF_IMAGES_ACCOUNT_ID || !env.CF_IMAGES_API_TOKEN) {
-        return jsonResponse({ error: "Cloudflare Images not configured" }, 500);
-      }
-
-      try {
-        const formData = await request.formData();
-        const imageFile = formData.get("file");
-        if (!imageFile || typeof imageFile === "string") {
-          return jsonResponse({ error: "No file provided" }, 400);
-        }
-
-        const imageBlob = new File(
-          [await imageFile.arrayBuffer()],
-          imageFile.name || "image.png",
-          { type: imageFile.type || "image/png" }
-        );
-
-        const uploadFormData = new FormData();
-        uploadFormData.append("file", imageBlob);
-
-        const uploadUrl = `https://api.cloudflare.com/client/v4/accounts/${env.CF_IMAGES_ACCOUNT_ID}/images/v1`;
-        const uploadResponse = await fetch(uploadUrl, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${env.CF_IMAGES_API_TOKEN}` },
-          body: uploadFormData
-        });
-
-        const uploadResult = await uploadResponse.json();
-        if (!uploadResult.success) {
-          console.error("Cloudflare Images upload failed:", uploadResult);
-          return jsonResponse({
-            error: "Upload failed",
-            details: uploadResult.errors || uploadResult.messages
-          }, 500);
-        }
-
-        const baseUrl = uploadResult.result.variants[0].split("/public")[0];
-        const customUrl = `${baseUrl}/segment=foreground,width=512,format=png`;
-
-        return jsonResponse({
-          success: true,
-          id: uploadResult.result.id,
-          url: customUrl,
-          variants: uploadResult.result.variants
-        });
-      } catch (error) {
-        console.error("Upload error:", error);
-        return jsonResponse({ error: "Upload error", message: error.message }, 500);
-      }
-    }
-
     // GET /api - Pollinations image generation proxy (requires client Bearer token)
     if (url.pathname === "/api" && url.searchParams.has("prompt") && request.method === "GET") {
       const apiKey = getClientApiKey();
