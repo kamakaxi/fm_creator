@@ -1,22 +1,18 @@
 import { useState, useEffect } from "react";
 import Icon from "./components/Icon.jsx";
 import Modal from "./components/Modal.jsx";
+import TemplatesHub from "./components/TemplatesHub.jsx";
+import SaveTweaker from "./components/SaveTweaker.jsx";
 import RegenCreator from "./components/RegenCreator.jsx";
 import RetainPlayersCreator from "./components/RetainPlayersCreator.jsx";
-import ScenarioCreator from "./components/ScenarioCreator.jsx";
-import RebrandStudio from "./components/RebrandStudio.jsx";
-import TransfersSquadTweaker from "./components/TransfersSquadTweaker.jsx";
-import ImmersionCustomizer from "./components/ImmersionCustomizer.jsx";
 import { VERSION } from "./data/constants.js";
 
 const getViewFromHash = (hash) => {
   const route = hash.replace("#", "").split("?")[0];
+  if (route === "tweaker") return "tweaker";
+  if (route === "regen") return "regen";
   if (route === "retain") return "retain";
-  if (route === "scenario") return "scenario";
-  if (route === "rebrand") return "rebrand";
-  if (route === "transfers") return "transfers";
-  if (route === "immersion") return "immersion";
-  return "regen";
+  return "templates";
 };
 
 export default function App() {
@@ -88,72 +84,28 @@ export default function App() {
             </span>
           </a>
 
-          <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl overflow-x-auto">
+          <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
             <button
               type="button"
-              onClick={() => changeView("regen")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view === "regen"
+              onClick={() => changeView("templates")}
+              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view !== "tweaker"
                   ? "bg-zinc-800 text-white shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              Regen Creator
+              Templates
             </button>
             <button
               type="button"
-              onClick={() => changeView("retain")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view === "retain"
+              onClick={() => changeView("tweaker")}
+              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view === "tweaker"
                   ? "bg-zinc-800 text-white shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              Retain Players
-            </button>
-            <button
-              type="button"
-              onClick={() => changeView("scenario")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view === "scenario"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Scenario Creator
-            </button>
-            <button
-              type="button"
-              onClick={() => changeView("rebrand")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view === "rebrand"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Rebrand Studio
-            </button>
-            <button
-              type="button"
-              onClick={() => changeView("transfers")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view === "transfers"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Transfers & Squad
-            </button>
-            <button
-              type="button"
-              onClick={() => changeView("immersion")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
-                view === "immersion"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Immersion
+              Save Tweaker
             </button>
           </nav>
 
@@ -191,34 +143,37 @@ export default function App() {
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <div className="mb-6">
+          {(view === "regen" || view === "retain") && (
+            <button
+              type="button"
+              onClick={() => changeView("templates")}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-emerald-400 mb-3 transition-colors"
+            >
+              <Icon name="arrow-left" className="text-[10px]" />
+              Back to Templates
+            </button>
+          )}
           <h1 className="text-2xl font-bold text-white">
-            {view === "regen"
+            {view === "templates"
+              ? "Templates"
+              : view === "regen"
               ? "Regen / Newgen Creator"
               : view === "retain"
               ? "Retain Players (.ddt)"
-              : view === "scenario"
-              ? "Club Scenario Creator (.edt)"
-              : view === "rebrand"
-              ? "Rebrand Studio (.lnc)"
-              : view === "transfers"
-              ? "Transfers & Squad Tweaker (.edt / .ddt)"
-              : "Immersion & Text Customizer (.edt / .lnc)"}
+              : "Save Tweaker"}
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            {view === "regen"
-              ? "Build custom future players and AI portraits for Football Manager 27 Console."
+            {view === "templates"
+              ? "Pick a dedicated generator to build custom players, AI portraits, or database retention files."
+              : view === "regen"
+              ? "Build custom future players and transparent AI portraits for Football Manager 27 Console."
               : view === "retain"
-              ? "Filter clubs from the database to generate a retain_players.ddt file for FM27 Console."
-              : view === "scenario"
-              ? "Create custom club scenarios, sugar daddies, team swaps, embargoes, and heritage rules for FM27 Console."
-              : view === "rebrand"
-              ? "Rename clubs, competitions, stadiums, awards, or players and customize club colors on existing or new saves."
-              : view === "transfers"
-              ? "Schedule future transfers and loans, assign players to clubs or national pools, and apply bans or player flags."
-              : "Customize news headline adjectives, filter newgen names, toggle national team call-ups, and manage portrait visibility."}
+              ? "Filter clubs and nationalities from the database to generate a retain_players.ddt file."
+              : "Search and combine club, transfer, name, color, and rule tweaks into one installable FM27 Console mod pack."}
           </p>
         </div>
 
+        {view === "templates" && <TemplatesHub onSelectTemplate={changeView} />}
         {view === "regen" && (
           <RegenCreator
             pollinationsKey={pollinationsKey}
@@ -226,10 +181,7 @@ export default function App() {
           />
         )}
         {view === "retain" && <RetainPlayersCreator />}
-        {view === "scenario" && <ScenarioCreator />}
-        {view === "rebrand" && <RebrandStudio />}
-        {view === "transfers" && <TransfersSquadTweaker />}
-        {view === "immersion" && <ImmersionCustomizer />}
+        {view === "tweaker" && <SaveTweaker />}
       </main>
 
       <footer className="border-t border-zinc-900 py-5 px-4 text-xs text-zinc-500">
