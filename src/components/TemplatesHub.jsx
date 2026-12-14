@@ -19,6 +19,15 @@ const TEMPLATES = [
     icon: "database",
     files: [".ddt"],
     scope: "New Save"
+  },
+  {
+    id: "club",
+    title: "Club Creator",
+    description:
+      "Take over any existing club and overhaul its name, colors, finances, reputation, division, and heritage, complete with a transparent AI Club Logo maker.",
+    icon: "shield-halved",
+    files: [".lnc", ".edt", ".ddt", "PNG"],
+    scope: "New / Mid-Save"
   }
 ];
 

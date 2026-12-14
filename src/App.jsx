@@ -6,6 +6,7 @@ import TemplatesHub from "./components/TemplatesHub.jsx";
 import SaveTweaker from "./components/SaveTweaker.jsx";
 import RegenCreator from "./components/RegenCreator.jsx";
 import RetainPlayersCreator from "./components/RetainPlayersCreator.jsx";
+import ClubCreator from "./components/ClubCreator.jsx";
 import { VERSION } from "./data/constants.js";
 
 const getViewFromHash = (hash) => {
@@ -14,6 +15,7 @@ const getViewFromHash = (hash) => {
   if (route === "tweaker") return "tweaker";
   if (route === "regen") return "regen";
   if (route === "retain") return "retain";
+  if (route === "club") return "club";
   return "home";
 };
 
@@ -100,7 +102,7 @@ export default function App() {
               type="button"
               onClick={() => changeView("templates")}
               className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                view === "templates" || view === "regen" || view === "retain"
+                view === "templates" || view === "regen" || view === "retain" || view === "club"
                   ? "bg-zinc-800 text-white shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
@@ -155,7 +157,7 @@ export default function App() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         {view !== "home" && (
           <div className="mb-6">
-            {(view === "regen" || view === "retain") && (
+            {(view === "regen" || view === "retain" || view === "club") && (
               <button
                 type="button"
                 onClick={() => changeView("templates")}
@@ -172,15 +174,19 @@ export default function App() {
                 ? "Regen / Newgen Creator"
                 : view === "retain"
                 ? "Retain Players (.ddt)"
+                : view === "club"
+                ? "Club Creator"
                 : "Save Tweaker"}
             </h1>
             <p className="text-sm text-zinc-400 mt-1">
               {view === "templates"
-                ? "Pick a dedicated generator to build custom players, AI portraits, or database retention files."
+                ? "Pick a dedicated generator to build custom players, clubs, AI graphics, or database retention files."
                 : view === "regen"
                 ? "Build custom future players and transparent AI portraits for Football Manager 27 Console."
                 : view === "retain"
                 ? "Filter clubs and nationalities from the database to generate a retain_players.ddt file."
+                : view === "club"
+                ? "Overhaul any club's identity, colors, finances, division, and custom AI logo in one installable pack."
                 : "Search and combine club, transfer, name, color, and rule tweaks into one installable FM27 Console mod pack."}
             </p>
           </div>
@@ -201,6 +207,12 @@ export default function App() {
           />
         )}
         {view === "retain" && <RetainPlayersCreator />}
+        {view === "club" && (
+          <ClubCreator
+            pollinationsKey={pollinationsKey}
+            onConnectPollinations={connectPollinations}
+          />
+        )}
         {view === "tweaker" && <SaveTweaker />}
       </main>
 
