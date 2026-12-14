@@ -523,6 +523,117 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
     }
   };
 
+  const downloadUniqueIdView = async () => {
+    try {
+      const response = await fetch("/unique-id.fmf");
+      if (!response.ok) throw new Error("unique-id.fmf not found in public/");
+      const fmfBlob = await response.blob();
+
+      const zip = new JSZip();
+      zip.file("unique-id.fmf", fmfBlob);
+
+      const installBat = [
+        "@echo off",
+        "setlocal",
+        'tasklist 2>nul | findstr /I "fm.exe fm27.exe" >nul',
+        "if not errorlevel 1 (",
+        "  echo.",
+        "  echo WARNING: Football Manager 27 Console appears to be running!",
+        "  echo Please close the game first so it can load the view cleanly on next launch.",
+        "  echo.",
+        "  choice /M \"Continue installing anyway\"",
+        "  if errorlevel 2 exit /b 0",
+        ")",
+        'set "TARGET=%LOCALAPPDATA%\\Sports Interactive\\Football Manager 27 Console\\Temporary\\add_ons\\views"',
+        'if not exist "%TARGET%" mkdir "%TARGET%"',
+        'if exist "%TARGET%\\unique-id.fmf" attrib -R "%TARGET%\\unique-id.fmf"',
+        'copy /Y "%~dp0unique-id.fmf" "%TARGET%\\unique-id.fmf" >nul',
+        "if errorlevel 1 (",
+        "  echo Failed to copy unique-id.fmf. Make sure you extracted the ZIP first.",
+        "  pause",
+        "  exit /b 1",
+        ")",
+        'attrib +R "%TARGET%\\unique-id.fmf"',
+        "echo.",
+        "echo Installed unique-id.fmf and set it to Read-only!",
+        'echo Location: %TARGET%\\unique-id.fmf',
+        "echo.",
+        "pause"
+      ].join("\r\n");
+
+      const uninstallBat = [
+        "@echo off",
+        "setlocal",
+        'tasklist 2>nul | findstr /I "fm.exe fm27.exe" >nul',
+        "if not errorlevel 1 (",
+        "  echo.",
+        "  echo WARNING: Football Manager 27 Console appears to be running!",
+        "  echo Close the game first before removing the view file.",
+        "  echo.",
+        "  choice /M \"Continue uninstalling anyway\"",
+        "  if errorlevel 2 exit /b 0",
+        ")",
+        'set "FILE=%LOCALAPPDATA%\\Sports Interactive\\Football Manager 27 Console\\Temporary\\add_ons\\views\\unique-id.fmf"',
+        'if not exist "%FILE%" (',
+        "  echo.",
+        "  echo unique-id.fmf is not currently installed.",
+        "  echo.",
+        "  pause",
+        "  exit /b 0",
+        ")",
+        'attrib -R "%FILE%"',
+        'del /F /Q "%FILE%"',
+        'if exist "%FILE%" (',
+        "  echo Failed to delete unique-id.fmf. Close FM27 Console and try again.",
+        "  pause",
+        "  exit /b 1",
+        ")",
+        "echo.",
+        "echo Removed unique-id.fmf successfully!",
+        "echo.",
+        "pause"
+      ].join("\r\n");
+
+      zip.file("Install_UniqueID_View.bat", installBat);
+      zip.file("Uninstall_UniqueID_View.bat", uninstallBat);
+
+      zip.file(
+        "ReadMe.txt",
+        [
+          "FM27 CONSOLE - UNIQUE ID VIEW INSTALLER",
+          "",
+          "AUTOMATIC INSTALL:",
+          "1. Close Football Manager 27 Console.",
+          "2. Extract this ZIP file.",
+          "3. Double-click Install_UniqueID_View.bat.",
+          "   This copies unique-id.fmf to the views folder and marks it Read-only so Xbox/FM27 does not delete it.",
+          "",
+          "UNINSTALL:",
+          "Close FM27 Console and double-click Uninstall_UniqueID_View.bat to clear the Read-only flag and delete the file.",
+          "",
+          "MANUAL INSTALL:",
+          "1. Press Win + R, paste the path below, and press Enter:",
+          "   %LOCALAPPDATA%\\Sports Interactive\\Football Manager 27 Console\\Temporary\\add_ons\\views",
+          "2. Copy unique-id.fmf into that folder.",
+          "3. Right-click unique-id.fmf -> Properties -> check 'Read-only' -> Apply -> OK.",
+          "",
+          "IN-GAME:",
+          "Open your Squad or Youth Intake screen, switch the view to 'unique-id', and copy your regen's Unique ID into config.xml (keep the r- prefix, e.g. r-2002061902)."
+        ].join("\r\n")
+      );
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "FM27_UniqueID_View.zip";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("View Download Error: " + err.message);
+    }
+  };
+
   const skinColor = getSkinColor();
 
   return (
@@ -1029,6 +1140,35 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
             <li>Start a new career. Your player(s) will spawn during Youth Intake.</li>
             <li>For AI portraits, extract <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">graphics</code> to <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">{FM_DOCS_PATH}</code>, replace each <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">UNIQUE_ID_*</code> in <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">config.xml</code> once they appear in-game, and reload your skin.</li>
           </ol>
+          <div className="mt-4 pt-3 border-t border-zinc-800 space-y-2">
+  <div className="flex items-center justify-between gap-2">
+    <span className="text-xs font-semibold text-zinc-200">
+      Need to find your regen's Unique ID?
+    </span>
+    <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
+      FM27 Console PC
+    </span>
+  </div>
+  <p className="text-xs text-zinc-400">
+    Download our custom Squad View to display Player Names and Unique IDs in-game. Includes a 1-click Windows installer that sets the file to Read-only so the Xbox app does not remove it.
+  </p>
+  <div className="flex flex-wrap gap-2 pt-1">
+    <button
+      type="button"
+      onClick={downloadUniqueIdView}
+      className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+    >
+      <Icon name="download" /> Download View + Installer (.zip)
+    </button>
+    <a
+      href="/unique-id.fmf"
+      download="unique-id.fmf"
+      className="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium flex items-center gap-1.5 transition-colors"
+    >
+      <Icon name="file" /> .fmf Only
+    </a>
+  </div>
+</div>
         </details>
       </div>
 
