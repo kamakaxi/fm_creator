@@ -320,7 +320,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
               const faceBlob = await response.blob();
               imgFolder.file(`${fileStem}.png`, faceBlob);
               mapLines.push(
-                `\t\t<record from="${fileStem}" to="graphics/pictures/person/${placeholderId}/portrait"/>`
+                `\t\t<record from="${fileStem}" to="graphics/pictures/person/r-${placeholderId}/portrait"/>`
               );
             }
           } catch (err) {
@@ -341,7 +341,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
 
       zip.file(
         "ReadMe.txt",
-        `FM27 CONSOLE CREATOR - INSTALL GUIDE\n\n1. EDT: Put ${baseName}.edt in ${FM_DB_PATH}\\edt\\permanent${ddtNote}\n3. GRAPHICS: Put graphics folder in [User]${FM_DOCS_PATH}\n4. Once your regen(s) spawn in-game, replace each UNIQUE_ID_* placeholder in config.xml with the player's Unique ID and reload skin.`
+        `FM27 CONSOLE CREATOR - INSTALL GUIDE\n\n1. EDT: Put ${baseName}.edt in ${FM_DB_PATH}\\edt\\permanent${ddtNote}\n3. GRAPHICS: Put graphics folder in [User]${FM_DOCS_PATH}\n4. Once your regen(s) spawn in-game, replace each UNIQUE_ID_* placeholder in config.xml with the player's Unique ID (keep the r- prefix, e.g. r-2002061902) and reload skin.`
       );
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -504,7 +504,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       imgFolder.file(`${tempId}.png`, blob);
       imgFolder.file(
         "config.xml",
-        `<record>\n\t<boolean id="preload" value="false"/>\n\t<boolean id="amap" value="false"/>\n\t<list id="maps">\n\t\t<record from="${tempId}" to="graphics/pictures/person/PLAYER_UNIQUE_ID/portrait"/>\n\t</list>\n</record>`
+        `<record>\n\t<boolean id="preload" value="false"/>\n\t<boolean id="amap" value="false"/>\n\t<list id="maps">\n\t\t<record from="${tempId}" to="graphics/pictures/person/r-PLAYER_UNIQUE_ID/portrait"/>\n\t</list>\n</record>`
       );
       imgFolder.file(
         "ReadMe.txt",
