@@ -1,4 +1,4 @@
-export const VERSION = "2.2.2";
+export const VERSION = "2.3.0";
 export const FM_YEAR = 2027;
 export const FM_DB_PATH = "\\XboxGames\\Football Manager 27 Console\\Content\\shared\\data\\database\\db\\2700";
 export const FM_DOCS_PATH = "\\Documents\\Sports Interactive\\Football Manager 27 Console\\";

@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import Icon from "./Icon.jsx";
 import InfoTooltip from "./InfoTooltip.jsx";
 import IdLookupField from "./IdLookupField.jsx";
+import { buildDbInstallBat, buildDbUninstallBat } from "../utils/installBat.js";
 import { nationsData } from "../data/nations.js";
 import { HAIRSTYLES_BY_GENDER, JERSEY_COLORS } from "../data/hairstyles.js";
 import {
@@ -343,6 +344,12 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         "ReadMe.txt",
         `FM27 CONSOLE CREATOR - INSTALL GUIDE\n\n1. EDT: Put ${baseName}.edt in ${FM_DB_PATH}\\edt\\permanent${ddtNote}\n3. GRAPHICS: Put graphics folder in [User]${FM_DOCS_PATH}\n4. Once your regen(s) spawn in-game, replace each UNIQUE_ID_* placeholder in config.xml with the player's Unique ID (keep the r- prefix, e.g. r-2002061902) and reload skin.`
       );
+
+      const edtFiles = [`${baseName}.edt`];
+      const ddtFiles = clubIdsToRetain.length > 0 ? [`retain_${baseName}_clubs.ddt`] : [];
+
+      zip.file("Install_Files.bat", buildDbInstallBat({ edtFiles, ddtFiles }));
+      zip.file("Uninstall_Files.bat", buildDbUninstallBat({ edtFiles, ddtFiles }));
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(zipBlob);

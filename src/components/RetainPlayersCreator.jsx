@@ -5,6 +5,8 @@ import IdLookupField from "./IdLookupField.jsx";
 import { loadClubsDb } from "../data/clubsDb.js";
 import { continentsData, continentMapping, nationsData } from "../data/nations.js";
 import { FM_DB_PATH, cardClass, inputClass, labelClass } from "../data/constants.js";
+import JSZip from "jszip";
+import { buildDbInstallBat, buildDbUninstallBat } from "../utils/installBat.js";
 
 const EMPTY_FILTERS = {
   nations: [],
@@ -25,6 +27,7 @@ export default function RetainPlayersCreator() {
   const [dbLoading, setDbLoading] = useState(true);
   const [dbError, setDbError] = useState("");
   const [resultMessage, setResultMessage] = useState(null);
+  const [zipLoading, setZipLoading] = useState(false);
   const [nationSearch, setNationSearch] = useState("");
   const [retainNationSearch, setRetainNationSearch] = useState("");
 
@@ -240,6 +243,60 @@ export default function RetainPlayersCreator() {
       }
     } catch (error) {
       setResultMessage({ type: "error", text: `Error: ${error.message}` });
+    }
+  };
+
+  const downloadZip = async () => {
+    setResultMessage(null);
+    const lines = buildDdtLines();
+    if (!lines.length) {
+      setResultMessage({ type: "warning", text: "No clubs or nations matched your filters." });
+      return;
+    }
+
+    setZipLoading(true);
+    try {
+      const zip = new JSZip();
+      const ddtFile = "retain_players.ddt";
+      const content = `# FM27 Console Creator - Retain Players\r\n${lines.join("\r\n")}`;
+
+      zip.file(ddtFile, content);
+      zip.file("Install_Files.bat", buildDbInstallBat({ ddtFiles: [ddtFile] }));
+      zip.file("Uninstall_Files.bat", buildDbUninstallBat({ ddtFiles: [ddtFile] }));
+      zip.file(
+        "ReadMe.txt",
+        [
+          "FM27 CONSOLE CREATOR - RETAIN PLAYERS INSTALLER",
+          "",
+          "AUTOMATIC INSTALL:",
+          "1. Close Football Manager 27 Console.",
+          "2. Extract this ZIP and double-click Install_Files.bat.",
+          "3. Start a new career save so FM27 Console retains the selected clubs and nations.",
+          "",
+          "UNINSTALL:",
+          "Close FM27 Console and double-click Uninstall_Files.bat.",
+          "",
+          "MANUAL INSTALL:",
+          `Place ${ddtFile} in ${FM_DB_PATH}\\ddt`
+        ].join("\r\n")
+      );
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "FM27_retain_players.zip";
+      a.click();
+      URL.revokeObjectURL(url);
+
+      setResultMessage({
+        type: "success",
+        text: `Downloaded FM27_retain_players.zip (${retainedNationIds.length} nations, ${combinedClubIds.length.toLocaleString()} clubs).`
+      });
+    } catch (error) {
+      setResultMessage({ type: "error", text: `ZIP Error: ${error.message}` });
+    } finally {
+      setZipLoading(false);
     }
   };
 
@@ -521,24 +578,37 @@ export default function RetainPlayersCreator() {
 
           <button
             type="button"
-            onClick={() => createFile(true)}
-            disabled={dbLoading || (combinedClubIds.length === 0 && retainedNationIds.length === 0)}
+            onClick={downloadZip}
+            disabled={dbLoading || zipLoading || (combinedClubIds.length === 0 && retainedNationIds.length === 0)}
             className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
           >
             {dbLoading ? (
               <><div className="spinner" /> Loading clubs...</>
+            ) : zipLoading ? (
+              "Packaging..."
             ) : (
-              <><Icon name="download" /> Download .ddt File</>
+              <><Icon name="download" /> Download ZIP + Installer (.bat)</>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => createFile(false)}
-            disabled={dbLoading || (combinedClubIds.length === 0 && retainedNationIds.length === 0)}
-            className="w-full bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-          >
-            <Icon name="copy" /> Copy to Clipboard
-          </button>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => createFile(true)}
+              disabled={dbLoading || (combinedClubIds.length === 0 && retainedNationIds.length === 0)}
+              className="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            >
+              <Icon name="file-lines" /> .ddt Only
+            </button>
+            <button
+              type="button"
+              onClick={() => createFile(false)}
+              disabled={dbLoading || (combinedClubIds.length === 0 && retainedNationIds.length === 0)}
+              className="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            >
+              <Icon name="copy" /> Copy
+            </button>
+          </div>
 
           {resultMessage && (
             <div

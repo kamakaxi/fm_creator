@@ -4,6 +4,8 @@ import InfoTooltip from "./InfoTooltip.jsx";
 import IdLookupField from "./IdLookupField.jsx";
 import { nationsData } from "../data/nations.js";
 import { FM_DB_PATH, cardClass, inputClass, labelClass } from "../data/constants.js";
+import JSZip from "jszip";
+import { buildDbInstallBat, buildDbUninstallBat } from "../utils/installBat.js";
 
 const toSlashDate = (isoDate) => {
   if (!isoDate || !isoDate.includes("-")) return "";
@@ -44,6 +46,7 @@ export default function ScenarioCreator() {
   const [rules, setRules] = useState([]);
   const [fileName, setFileName] = useState("fm27_scenario");
   const [copied, setCopied] = useState(false);
+  const [zipLoading, setZipLoading] = useState(false);
   const [importStatus, setImportStatus] = useState("");
   const fileInputRef = useRef(null);
 
@@ -281,6 +284,49 @@ export default function ScenarioCreator() {
     link.download = `${safeName}.edt`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const downloadZip = async () => {
+    if (!rules.length) return;
+    setZipLoading(true);
+    try {
+      const zip = new JSZip();
+      const safeName = (fileName || "fm27_scenario").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const edtFile = `${safeName}.edt`;
+
+      zip.file(edtFile, edtContent);
+      zip.file("Install_Files.bat", buildDbInstallBat({ edtFiles: [edtFile] }));
+      zip.file("Uninstall_Files.bat", buildDbUninstallBat({ edtFiles: [edtFile] }));
+      zip.file(
+        "ReadMe.txt",
+        [
+          "FM27 CONSOLE CREATOR - SCENARIO INSTALLER",
+          "",
+          "AUTOMATIC INSTALL:",
+          "1. Close Football Manager 27 Console.",
+          "2. Extract this ZIP and double-click Install_Files.bat.",
+          "3. Start a new career save so FM27 Console loads your scenario rules.",
+          "",
+          "UNINSTALL:",
+          "Close FM27 Console and double-click Uninstall_Files.bat.",
+          "",
+          "MANUAL INSTALL:",
+          `Place ${edtFile} in ${FM_DB_PATH}\\edt\\permanent`
+        ].join("\r\n")
+      );
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `FM27_${safeName}.zip`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("ZIP Error: " + err.message);
+    } finally {
+      setZipLoading(false);
+    }
   };
 
   const handleImportEdt = async (e) => {
@@ -925,11 +971,20 @@ export default function ScenarioCreator() {
 
           <button
             type="button"
-            onClick={downloadEdt}
-            disabled={!rules.length}
+            onClick={downloadZip}
+            disabled={!rules.length || zipLoading}
             className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
           >
-            <Icon name="download" /> Download .EDT File
+            {zipLoading ? "Packaging..." : <><Icon name="download" /> Download ZIP + Installer (.bat)</>}
+          </button>
+
+          <button
+            type="button"
+            onClick={downloadEdt}
+            disabled={!rules.length}
+            className="w-full bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
+          >
+            <Icon name="file-lines" /> Download .EDT Only
           </button>
         </div>
 

@@ -5,6 +5,8 @@ import RegenCreator from "./components/RegenCreator.jsx";
 import RetainPlayersCreator from "./components/RetainPlayersCreator.jsx";
 import ScenarioCreator from "./components/ScenarioCreator.jsx";
 import RebrandStudio from "./components/RebrandStudio.jsx";
+import TransfersSquadTweaker from "./components/TransfersSquadTweaker.jsx";
+import ImmersionCustomizer from "./components/ImmersionCustomizer.jsx";
 import { VERSION } from "./data/constants.js";
 
 const getViewFromHash = (hash) => {
@@ -12,6 +14,8 @@ const getViewFromHash = (hash) => {
   if (route === "retain") return "retain";
   if (route === "scenario") return "scenario";
   if (route === "rebrand") return "rebrand";
+  if (route === "transfers") return "transfers";
+  if (route === "immersion") return "immersion";
   return "regen";
 };
 
@@ -84,7 +88,7 @@ export default function App() {
             </span>
           </a>
 
-          <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
+          <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl overflow-x-auto">
             <button
               type="button"
               onClick={() => changeView("regen")}
@@ -129,6 +133,28 @@ export default function App() {
             >
               Rebrand Studio
             </button>
+            <button
+              type="button"
+              onClick={() => changeView("transfers")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                view === "transfers"
+                  ? "bg-zinc-800 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Transfers & Squad
+            </button>
+            <button
+              type="button"
+              onClick={() => changeView("immersion")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
+                view === "immersion"
+                  ? "bg-zinc-800 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Immersion
+            </button>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -172,7 +198,11 @@ export default function App() {
               ? "Retain Players (.ddt)"
               : view === "scenario"
               ? "Club Scenario Creator (.edt)"
-              : "Rebrand Studio (.lnc)"}
+              : view === "rebrand"
+              ? "Rebrand Studio (.lnc)"
+              : view === "transfers"
+              ? "Transfers & Squad Tweaker (.edt / .ddt)"
+              : "Immersion & Text Customizer (.edt / .lnc)"}
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
             {view === "regen"
@@ -181,7 +211,11 @@ export default function App() {
               ? "Filter clubs from the database to generate a retain_players.ddt file for FM27 Console."
               : view === "scenario"
               ? "Create custom club scenarios, sugar daddies, team swaps, embargoes, and heritage rules for FM27 Console."
-              : "Rename clubs, competitions, stadiums, awards, or players and customize club colors on existing or new saves."}
+              : view === "rebrand"
+              ? "Rename clubs, competitions, stadiums, awards, or players and customize club colors on existing or new saves."
+              : view === "transfers"
+              ? "Schedule future transfers and loans, assign players to clubs or national pools, and apply bans or player flags."
+              : "Customize news headline adjectives, filter newgen names, toggle national team call-ups, and manage portrait visibility."}
           </p>
         </div>
 
@@ -194,6 +228,8 @@ export default function App() {
         {view === "retain" && <RetainPlayersCreator />}
         {view === "scenario" && <ScenarioCreator />}
         {view === "rebrand" && <RebrandStudio />}
+        {view === "transfers" && <TransfersSquadTweaker />}
+        {view === "immersion" && <ImmersionCustomizer />}
       </main>
 
       <footer className="border-t border-zinc-900 py-5 px-4 text-xs text-zinc-500">

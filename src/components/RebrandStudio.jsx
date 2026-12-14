@@ -3,6 +3,8 @@ import Icon from "./Icon.jsx";
 import InfoTooltip from "./InfoTooltip.jsx";
 import IdLookupField from "./IdLookupField.jsx";
 import { FM_DB_PATH, cardClass, inputClass, labelClass } from "../data/constants.js";
+import JSZip from "jszip";
+import { buildDbInstallBat, buildDbUninstallBat } from "../utils/installBat.js";
 
 const hexToRgb = (hex) => {
   const clean = (hex || "#000000").replace("#", "").padEnd(6, "0");
@@ -52,6 +54,7 @@ export default function RebrandStudio() {
   const [rules, setRules] = useState([]);
   const [fileName, setFileName] = useState("fm27_rebrand");
   const [copied, setCopied] = useState(false);
+  const [zipLoading, setZipLoading] = useState(false);
   const [importStatus, setImportStatus] = useState("");
   const fileInputRef = useRef(null);
 
@@ -301,6 +304,49 @@ export default function RebrandStudio() {
     link.download = `${safeName}.lnc`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const downloadZip = async () => {
+    if (!rules.length) return;
+    setZipLoading(true);
+    try {
+      const zip = new JSZip();
+      const safeName = (fileName || "fm27_rebrand").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const lncFile = `${safeName}.lnc`;
+
+      zip.file(lncFile, lncContent);
+      zip.file("Install_Files.bat", buildDbInstallBat({ lncFiles: [lncFile] }));
+      zip.file("Uninstall_Files.bat", buildDbUninstallBat({ lncFiles: [lncFile] }));
+      zip.file(
+        "ReadMe.txt",
+        [
+          "FM27 CONSOLE CREATOR - REBRAND STUDIO INSTALLER",
+          "",
+          "AUTOMATIC INSTALL:",
+          "1. Close Football Manager 27 Console.",
+          "2. Extract this ZIP and double-click Install_Files.bat.",
+          "3. Restart FM27 Console. Changes apply to both existing and new saves.",
+          "",
+          "UNINSTALL:",
+          "Close FM27 Console and double-click Uninstall_Files.bat.",
+          "",
+          "MANUAL INSTALL:",
+          `Place ${lncFile} in ${FM_DB_PATH}\\lnc\\all`
+        ].join("\r\n")
+      );
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `FM27_${safeName}.zip`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("ZIP Error: " + err.message);
+    } finally {
+      setZipLoading(false);
+    }
   };
 
   const handleImportLnc = async (e) => {
@@ -799,11 +845,20 @@ export default function RebrandStudio() {
 
           <button
             type="button"
-            onClick={downloadLnc}
-            disabled={!rules.length}
+            onClick={downloadZip}
+            disabled={!rules.length || zipLoading}
             className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
           >
-            <Icon name="download" /> Download .LNC File
+            {zipLoading ? "Packaging..." : <><Icon name="download" /> Download ZIP + Installer (.bat)</>}
+          </button>
+
+          <button
+            type="button"
+            onClick={downloadLnc}
+            disabled={!rules.length}
+            className="w-full bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
+          >
+            <Icon name="file-lines" /> Download .LNC Only
           </button>
         </div>
 
