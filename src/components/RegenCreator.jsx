@@ -22,7 +22,7 @@ import {
   generateIntakeClass,
   parseEdtRegens
 } from "../utils/regenEdt.js";
-import { uploadImageToCloudflare } from "../utils/upload.js";
+import { makeTransparentPortrait } from "../utils/removeBg.js";
 
 const SKIN_TONE_DESCRIPTIONS = {
   "0": { "1-5": "Porcelain, cool rosy skin", "6-10": "Fair, ivory-toned skin", "11-15": "Light peach, sun-kissed skin", "16-20": "Tanned, bronzed skin" },
@@ -87,6 +87,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
   const [rData, setRData] = useState({ ...DEFAULT_REGEN_DATA, mode: "detailed" });
   const [activeTab, setActiveTab] = useState("personal");
   const [faceLoading, setFaceLoading] = useState(false);
+  const [faceStatus, setFaceStatus] = useState("");
   const [faceUrl, setFaceUrl] = useState(null);
   const [faceCloudflareUrl, setFaceCloudflareUrl] = useState(null);
   const [saveNotification, setSaveNotification] = useState(false);
@@ -464,6 +465,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       "3d render, cgi, cartoon, anime, illustration, painting, drawing, plastic skin, wax doll, smooth skin, low quality, blurry, distorted, bad anatomy, deformed, cross-eyed, strabismus, squinting, lazy eye, asymmetric eyes, malformed pupils, sponsor logo, club crest, watermark, text, signature";
 
     try {
+      setFaceStatus("Generating face...");
       const randomSeed = Math.floor(Math.random() * 2147483647);
       const model = VALID_AI_MODELS.includes(rData.aiModel) ? rData.aiModel : "flux";
       const proxyUrl = `${PROXY_URL}/api?prompt=${encodeURIComponent(desc)}&negative_prompt=${encodeURIComponent(negativePrompt)}&model=${encodeURIComponent(model)}&width=1024&height=1024&nologo=true&safe=false&quality=hd&seed=${randomSeed}`;
@@ -477,23 +479,18 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         throw new Error(msg || `HTTP ${response.status}`);
       }
 
-      const blob = await response.blob();
-      setFaceUrl(URL.createObjectURL(blob));
+      const rawBlob = await response.blob();
+      setFaceUrl(URL.createObjectURL(rawBlob));
       setFaceCloudflareUrl(null);
 
-      try {
-        const cloudflareUrl = await uploadImageToCloudflare(
-          blob,
-          `${rData.firstName || "regen"}_${rData.lastName || "face"}.png`
-        );
-        setFaceCloudflareUrl(cloudflareUrl);
-      } catch (err) {
-        console.error("Cloudflare cutout upload failed:", err);
-      }
+      setFaceStatus("Removing background...");
+      const transparentBlob = await makeTransparentPortrait(rawBlob);
+      setFaceCloudflareUrl(URL.createObjectURL(transparentBlob));
     } catch (e) {
       alert("Face Gen Error: " + e.message);
     } finally {
       setFaceLoading(false);
+      setFaceStatus("");
     }
   };
 
@@ -1051,11 +1048,20 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
             )}
           </div>
 
-          <div className="aspect-square max-w-[260px] mx-auto rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 flex items-center justify-center">
+          <div
+            className="aspect-square max-w-[260px] mx-auto rounded-2xl overflow-hidden border border-zinc-800 flex items-center justify-center"
+            style={{
+              backgroundColor: "#18181b",
+              backgroundImage:
+                "linear-gradient(45deg, #27272a 25%, transparent 25%), linear-gradient(-45deg, #27272a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272a 75%), linear-gradient(-45deg, transparent 75%, #27272a 75%)",
+              backgroundSize: "16px 16px",
+              backgroundPosition: "0 0, 0 8px, 8px -8px, -8px 0px"
+            }}
+          >
             {faceCloudflareUrl || faceUrl ? (
               <img src={faceCloudflareUrl || faceUrl} alt="Generated player face" className="w-full h-full object-cover" />
             ) : (
-              <div className="text-center text-zinc-600 p-6">
+              <div className="text-center text-zinc-500 p-6">
                 <Icon name="user" size={40} className="mb-2 opacity-40" />
                 <p className="text-xs">Portrait preview</p>
               </div>
@@ -1077,7 +1083,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
             className="w-full bg-zinc-100 hover:bg-white text-zinc-950 font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
           >
             {faceLoading ? (
-              <><div className="spinner" /> Generating...</>
+              <><div className="spinner" /> {faceStatus || "Generating..."}</>
             ) : pollinationsKey ? (
               <><Icon name="wand-magic-sparkles" /> Generate Face</>
             ) : (

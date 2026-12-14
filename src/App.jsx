@@ -64,16 +64,25 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950">
       <header className="sticky top-0 z-20 bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-800/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <span className="text-lg font-black tracking-tight">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+          <a
+            href="#regen"
+            onClick={(e) => {
+              e.preventDefault();
+              changeView("regen");
+            }}
+            className="flex flex-col items-start leading-none"
+          >
+            <img
+              src="/logo.png"
+              alt="FM27 Console Creator"
+              className="h-7 w-auto object-contain"
+            />
+            <span className="text-[11px] font-bold tracking-wide mt-1">
               <span className="text-white">FM27 Console</span>{" "}
               <span className="text-emerald-400">Creator</span>
             </span>
-            <span className="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">
-              v{VERSION}
-            </span>
-          </div>
+          </a>
 
           <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
             <button
@@ -189,7 +198,12 @@ export default function App() {
 
       <footer className="border-t border-zinc-900 py-5 px-4 text-xs text-zinc-500">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <span>Made by SanneD · FM27 Console Creator</span>
+          <div className="flex items-center gap-2.5">
+            <span>Made by SanneD · FM27 Console Creator</span>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">
+              v{VERSION}
+            </span>
+          </div>
           <div className="flex items-center gap-4">
             <a href="https://pollinations.ai/" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 transition-colors">
               Pollinations AI

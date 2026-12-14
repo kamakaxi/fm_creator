@@ -573,7 +573,6 @@ export default function ScenarioCreator() {
               <SectionTitle
                 title="Randomise Team Squad"
                 tooltip="Randomizes a club's player attributes and squad composition when starting a new save. Great for unpredictable rebuilds, though Console Edition may bypass some binary-extracted commands."
-                badge="Test in Save"
               />
               <IdLookupField
                 label="Club"
@@ -591,44 +590,6 @@ export default function ScenarioCreator() {
               </button>
             </div>
 
-            <div className={`${cardClass} space-y-4`}>
-              <SectionTitle
-                title="Club Affiliation Link"
-                tooltip="Creates a senior/affiliate club partnership at save start for loaning youth players or sharing scouting. Link Type ID selects the partnership style (default 1)."
-                badge="Test in Save"
-              />
-              <div className="grid sm:grid-cols-2 gap-4">
-                <IdLookupField
-                  label="Senior / Parent Club"
-                  value={linkParent}
-                  onChange={(e) => {
-                    setLinkParent(e.target.value);
-                    if (!e.target.value) setLinkParentName("");
-                  }}
-                  onSelectClub={(c) => setLinkParentName(c.name)}
-                  placeholder="Search club or enter ID"
-                  name="linkParent"
-                />
-                <IdLookupField
-                  label="Affiliate / Feeder Club"
-                  value={linkAffiliate}
-                  onChange={(e) => {
-                    setLinkAffiliate(e.target.value);
-                    if (!e.target.value) setLinkAffiliateName("");
-                  }}
-                  onSelectClub={(c) => setLinkAffiliateName(c.name)}
-                  placeholder="Search club or enter ID"
-                  name="linkAffiliate"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Link Type ID</label>
-                <input type="text" value={linkType} onChange={(e) => setLinkType(e.target.value)} className={inputClass} />
-              </div>
-              <button type="button" onClick={handleAddClubLink} className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors">
-                <Icon name="plus" /> Add Club Link
-              </button>
-            </div>
           </div>
         )}
 
@@ -690,7 +651,7 @@ export default function ScenarioCreator() {
               <SectionTitle
                 title="Play Behind Closed Doors"
                 tooltip="Forces a club's matches within the selected date window and scope (Home, League, Cup, Domestic, International, or Global) to be played in an empty stadium with zero spectators."
-                badge="Test in Save"
+                badge="Needs more Testing"
               />
               <IdLookupField
                 label="Club"
@@ -852,26 +813,6 @@ export default function ScenarioCreator() {
               </button>
             </div>
 
-            <div className={`${cardClass} space-y-4`}>
-              <SectionTitle
-                title="Stadium Capacity Override"
-                tooltip="Overrides a stadium's total capacity at save start using either its exact database stadium name or its Stadium Unique ID."
-                badge="Test in Save"
-              />
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={labelClass}>Stadium Name or Unique ID</label>
-                  <input type="text" value={stadiumName} onChange={(e) => setStadiumName(e.target.value)} placeholder="e.g., Johan Cruijff ArenA" className={inputClass} />
-                </div>
-                <div>
-                  <label className={labelClass}>New Capacity</label>
-                  <input type="number" value={stadiumCapacity} onChange={(e) => setStadiumCapacity(e.target.value)} className={inputClass} />
-                </div>
-              </div>
-              <button type="button" onClick={handleAddStadiumCap} className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors">
-                <Icon name="plus" /> Add Stadium Capacity Rule
-              </button>
-            </div>
           </div>
         )}
       </div>
