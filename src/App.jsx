@@ -186,8 +186,8 @@ export default function App() {
                 : view === "retain"
                 ? "Filter clubs and nationalities from the database to generate a retain_players.ddt file."
                 : view === "club"
-                ? "Overhaul any club's identity, colors, finances, division, and custom AI logo in one installable pack."
-                : "Search and combine club, transfer, name, color, and rule tweaks into one installable FM27 Console mod pack."}
+                ? "Overhaul any club's name, finances, division, and custom AI logo in one pack. Note: in-game kit and titlebar colors cannot be changed with these files."
+                : "Search and combine club, transfer, name, and rule tweaks into one installable FM27 Console mod pack."}
             </p>
           </div>
         )}

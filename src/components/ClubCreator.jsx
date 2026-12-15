@@ -83,15 +83,9 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
   const [code3, setCode3] = useState("");
   const [code6, setCode6] = useState("");
 
-  const [applyColors, setApplyColors] = useState(true);
   const [primaryBg, setPrimaryBg] = useState("#059669");
   const [primaryFg, setPrimaryFg] = useState("#ffffff");
   const [primaryTrim, setPrimaryTrim] = useState("#fbbf24");
-
-  const [applyAwayKit, setApplyAwayKit] = useState(false);
-  const [awayBg, setAwayBg] = useState("#ffffff");
-  const [awayFg, setAwayFg] = useState("#18181b");
-  const [awayTrim, setAwayTrim] = useState("#059669");
 
   const [stadiumId, setStadiumId] = useState("");
   const [stadiumName, setStadiumName] = useState("");
@@ -139,16 +133,6 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
       if (shortName.trim()) lnc.push(`"CLUB_SHORT_NAME_CHANGE"\t${id}\t"${shortName.trim()}"\t""`);
       if (code3.trim()) lnc.push(`"CLUB_3LETTER_NAME_CHANGE"\t${id}\t"${code3.trim().toUpperCase().slice(0, 3)}"\t""`);
       if (code6.trim()) lnc.push(`"CLUB_6LETTER_NAME_CHANGE"\t${id}\t"${code6.trim().slice(0, 6)}"\t""`);
-
-      if (applyColors) {
-        const rgb = `${hexToRgb(primaryFg)}\t${hexToRgb(primaryBg)}\t${hexToRgb(primaryTrim)}`;
-        lnc.push(`"CLUB_COLOUR_CHANGE"\t${id}\t0\t${rgb}`);
-        lnc.push(`"CLUB_COLOUR_CHANGE"\t${id}\t1\t${rgb}`);
-      }
-      if (applyAwayKit) {
-        const rgb = `${hexToRgb(awayFg)}\t${hexToRgb(awayBg)}\t${hexToRgb(awayTrim)}`;
-        lnc.push(`"CLUB_COLOUR_CHANGE"\t${id}\t2\t${rgb}`);
-      }
       if (stadiumId.trim() && stadiumName.trim()) {
         lnc.push(`"STADIUM_NAME_CHANGE"\t${parseInt(stadiumId, 10)}\t"${stadiumName.trim()}"\t""`);
       }
@@ -481,41 +465,26 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
             <div className={`${cardClass} space-y-4`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-white">Club Colors</h3>
-                  <InfoTooltip text="Sets your UI Titlebar, Home Kit, and optional Away Kit colors. These same colors are automatically used when generating your AI club logo." />
+                  <h3 className="text-sm font-semibold text-white">Logo Color Palette</h3>
+                  <InfoTooltip text="FM27 Console ignores .lnc club color overrides, so these three colors are used exclusively to style your generated AI club logo." />
                 </div>
-                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                  <input type="checkbox" checked={applyColors} onChange={(e) => setApplyColors(e.target.checked)} className="accent-emerald-500" />
-                  Apply Home & Titlebar
-                </label>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
+                  AI Logo Only
+                </span>
               </div>
 
               <div
                 className="rounded-xl px-4 py-3 flex items-center justify-between border-2 transition-colors"
                 style={{ backgroundColor: primaryBg, color: primaryFg, borderColor: primaryTrim }}
               >
-                <span className="font-bold text-sm">{shortName || longName || selectedClubName || "Club Titlebar Preview"}</span>
+                <span className="font-bold text-sm">{shortName || longName || selectedClubName || "Club Badge Palette"}</span>
                 <span className="text-[11px] font-mono opacity-85">{code3 || "CLB"}</span>
               </div>
 
               <div className="grid sm:grid-cols-3 gap-3">
-                <ColorField label="Primary (Bg)" value={primaryBg} onChange={setPrimaryBg} />
-                <ColorField label="Text (Fg)" value={primaryFg} onChange={setPrimaryFg} />
+                <ColorField label="Primary" value={primaryBg} onChange={setPrimaryBg} />
+                <ColorField label="Secondary" value={primaryFg} onChange={setPrimaryFg} />
                 <ColorField label="Trim / Accent" value={primaryTrim} onChange={setPrimaryTrim} />
-              </div>
-
-              <div className="pt-2 border-t border-zinc-800 space-y-3">
-                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                  <input type="checkbox" checked={applyAwayKit} onChange={(e) => setApplyAwayKit(e.target.checked)} className="accent-emerald-500" />
-                  Customize Away Kit Colors
-                </label>
-                {applyAwayKit && (
-                  <div className="grid sm:grid-cols-3 gap-3">
-                    <ColorField label="Away Bg" value={awayBg} onChange={setAwayBg} />
-                    <ColorField label="Away Text" value={awayFg} onChange={setAwayFg} />
-                    <ColorField label="Away Trim" value={awayTrim} onChange={setAwayTrim} />
-                  </div>
-                )}
               </div>
             </div>
 

@@ -15,11 +15,6 @@ const parseIsoParts = (iso) => {
   return y && m && d ? { d, m, y } : null;
 };
 
-const hexToRgb = (hex) => {
-  const clean = (hex || "#000000").replace("#", "").padEnd(6, "0");
-  return `${parseInt(clean.slice(0, 2), 16) || 0} ${parseInt(clean.slice(2, 4), 16) || 0} ${parseInt(clean.slice(4, 6), 16) || 0}`;
-};
-
 const parseBulkList = (raw) =>
   raw
     .split(/[\r\n,]+/)
@@ -29,8 +24,8 @@ const parseBulkList = (raw) =>
 const CATEGORIES = [
   { id: "all", label: "All" },
   { id: "clubs", label: "Clubs & Money" },
-  { id: "transfers", label: "Transfers & Squad" },
-  { id: "names", label: "Names & Colors" },
+  { id: "transfers", label: "Transfers & Loans" },
+  { id: "names", label: "Names & Teams" },
   { id: "rules", label: "Bans & Rules" }
 ];
 
@@ -43,16 +38,12 @@ const TWEAKS_CATALOG = [
   { id: "retire_number", title: "Retire Squad Number", desc: "Permanently lock a shirt number at a club in honor of a player.", category: "clubs", fileType: "edt", midSave: false, keywords: "shirt kit jersey legend heritage" },
   { id: "eppp", title: "EPPP Academy Category (England)", desc: "Set an English club's starting youth academy category (1 to 4).", category: "clubs", fileType: "edt", midSave: false, keywords: "youth academy england" },
 
-  // Transfers & Squad
+  // Transfers & Loans
   { id: "future_transfer", title: "Future Permanent Transfer", desc: "Schedule a pre-arranged transfer between two clubs on a set date.", category: "transfers", fileType: "edt", midSave: false, keywords: "buy sell move player fee wage" },
   { id: "loan", title: "Player Loan", desc: "Place a player on loan from a parent club to another club.", category: "transfers", fileType: "edt", midSave: false, keywords: "borrow temporary move" },
-  { id: "set_club_player", title: "Assign Player to Club", desc: "Move an existing player directly to a club using Unique IDs.", category: "transfers", fileType: "ddt", midSave: false, keywords: "squad roster move transfer" },
-  { id: "intl_pool", title: "Add to International Pool", desc: "Force a player into a national team's active selection pool.", category: "transfers", fileType: "ddt", midSave: false, keywords: "national team call up country" },
-  { id: "delete_person", title: "Delete Person From Database", desc: "Remove a player or staff member from a new save by Unique ID.", category: "transfers", fileType: "edt", midSave: false, experimental: true, keywords: "remove player staff retire" },
 
-  // Names & Colors (Mid-Save Safe)
+  // Names & Teams (Mid-Save Safe)
   { id: "rename_club", title: "Rename Club", desc: "Change a club's long name, short name, and 3-letter or 6-letter codes.", category: "names", fileType: "lnc", midSave: true, keywords: "rebrand name scoreboard code" },
-  { id: "club_colors", title: "Club Colors (Titlebar & Kits)", desc: "Override a club's titlebar or Home/Away/Third kit RGB colors.", category: "names", fileType: "lnc", midSave: true, keywords: "rebrand colour kit shirt ui" },
   { id: "rename_comp", title: "Rename Competition", desc: "Override a league or cup's display names by Competition Unique ID.", category: "names", fileType: "lnc", midSave: true, keywords: "league cup tournament rebrand" },
   { id: "rename_stadium", title: "Rename Stadium", desc: "Change a stadium's name using its Stadium Unique ID.", category: "names", fileType: "lnc", midSave: true, keywords: "ground arena sponsor" },
   { id: "rename_person", title: "Rename Player / Staff", desc: "Override any player's or staff member's display name by Unique ID.", category: "names", fileType: "lnc", midSave: true, keywords: "regen nickname rename" },
@@ -60,33 +51,10 @@ const TWEAKS_CATALOG = [
 
   // Bans & Rules
   { id: "embargo", title: "Transfer Embargo", desc: "Block a club's signings between two dates (full or age-restricted).", category: "rules", fileType: "edt", midSave: false, keywords: "ban transfer window restrict" },
-  { id: "closed_doors", title: "Play Behind Closed Doors", desc: "Force a club's matches in a date window to have zero spectators.", category: "rules", fileType: "edt", midSave: false, experimental: true, keywords: "stadium ban empty fans" },
-  { id: "player_ban", title: "Player Registration / Match Ban", desc: "Apply a registration or match ban to a player until a target date.", category: "rules", fileType: "edt", midSave: false, keywords: "suspend suspension dont register" },
-  { id: "cannot_fly", title: "Cannot Fly (Aerophobia)", desc: "Flag a player as unable to fly to distant away matches.", category: "rules", fileType: "edt", midSave: false, experimental: true, keywords: "bergkamp travel flag" },
+  { id: "closed_doors", title: "Play Behind Closed Doors", desc: "Force all of a club's matches (home and away) in a date window to have zero spectators.", category: "rules", fileType: "edt", midSave: false, keywords: "stadium ban empty fans" },
   { id: "adjectives", title: "Headline Adjectives", desc: "Add custom positive or negative words to English news headlines.", category: "rules", fileType: "edt", midSave: false, keywords: "media news text immersion" },
   { id: "blocked_name", title: "Block Newgen Names", desc: "Prevent specific personal names from being generated for newgens.", category: "rules", fileType: "lnc", midSave: true, experimental: true, keywords: "filter regen name immersion" }
 ];
-
-const ColorField = ({ label, value, onChange }) => (
-  <div>
-    <label className={labelClass}>{label}</label>
-    <div className="flex items-center gap-2">
-      <input
-        type="color"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-10 h-10 rounded-xl bg-zinc-950 border border-zinc-800 p-1 cursor-pointer shrink-0"
-      />
-      <input
-        type="text"
-        value={value}
-        maxLength={7}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} uppercase font-mono`}
-      />
-    </div>
-  </div>
-);
 
 export default function SaveTweaker() {
   const [search, setSearch] = useState("");
@@ -125,22 +93,16 @@ export default function SaveTweaker() {
   const [wage, setWage] = useState("25000");
   const [years, setYears] = useState("4");
   const [targetId, setTargetId] = useState("");
-  const [nationId, setNationId] = useState("784");
+  const [nationId, setNationId] = useState("771");
 
   const [longName, setLongName] = useState("");
   const [shortName, setShortName] = useState("");
   const [code3, setCode3] = useState("");
   const [code6, setCode6] = useState("");
-  const [kitSlot, setKitSlot] = useState("0");
-  const [fgColor, setFgColor] = useState("#ffffff");
-  const [bgColor, setBgColor] = useState("#d2122e");
-  const [trimColor, setTrimColor] = useState("#ffffff");
   const [ntFlag, setNtFlag] = useState("0");
 
   const [embargoKind, setEmbargoKind] = useState("TRANSFER_EMBARGO");
   const [embargoAge, setEmbargoAge] = useState("21");
-  const [bcdScope, setBcdScope] = useState("HOME");
-  const [banType, setBanType] = useState("DONT_REGISTER");
   const [adjType, setAdjType] = useState("POSITIVE_ADJECTIVES");
   const [bulkText, setBulkText] = useState("");
 
@@ -208,20 +170,6 @@ export default function SaveTweaker() {
       const fromV = clubName || clubId.trim();
       const toV = clubName2 || clubId2.trim();
       addRules([{ fileType: "edt", summary: `Loan ${firstName} ${lastName}: ${fromV} -> ${toV}`, command: `"LOAN" "${firstName.trim()}" "${commonName.trim()}" "${lastName.trim()}" "${fromV}" "${toV}" ${p1.d} ${p1.m} ${p1.y} ${p2.d} ${p2.m} ${p2.y}` }]);
-    } else if (id === "set_club_player") {
-      const pid = parseInt(targetId, 10);
-      const cid = parseInt(clubId, 10);
-      if (!pid || !cid) return alert("Enter Player Unique ID and select a club.");
-      addRules([{ fileType: "ddt", summary: `Assign #${pid} -> ${cLabel}`, command: `"SET_CLUB_PLAYER" ${pid}\t${cid}` }]);
-    } else if (id === "intl_pool") {
-      const pid = parseInt(targetId, 10);
-      const nid = parseInt(nationId, 10);
-      if (!pid || !nid) return alert("Enter Player Unique ID and select a nation.");
-      const nName = nationsData.find((n) => n.id === String(nid))?.name || `#${nid}`;
-      addRules([{ fileType: "ddt", summary: `Intl Pool #${pid} -> ${nName}`, command: `"SET_INTERNATIONAL_PLAYER" ${pid} ${nid}` }]);
-    } else if (id === "delete_person") {
-      if (!targetId.trim()) return alert("Enter a Person Unique ID.");
-      addRules([{ fileType: "edt", summary: `Delete Person #${targetId.trim()}`, command: `"DELETE_PERSON" "${targetId.trim()}"` }]);
     } else if (id === "rename_club") {
       const cid = parseInt(clubId, 10);
       if (!cid) return alert("Select a club first.");
@@ -232,10 +180,6 @@ export default function SaveTweaker() {
       if (code6.trim()) batch.push({ fileType: "lnc", summary: `Club 6-Letter (${cLabel} -> ${code6.trim()})`, command: `"CLUB_6LETTER_NAME_CHANGE"\t${cid}\t"${code6.trim().slice(0, 6)}"\t""` });
       if (!batch.length) return alert("Fill in at least one name or code field.");
       addRules(batch);
-    } else if (id === "club_colors") {
-      const cid = parseInt(clubId, 10);
-      if (!cid) return alert("Select a club first.");
-      addRules([{ fileType: "lnc", summary: `Club Colors (${cLabel}, Slot ${kitSlot})`, command: `"CLUB_COLOUR_CHANGE"\t${cid}\t${kitSlot}\t${hexToRgb(fgColor)}\t${hexToRgb(bgColor)}\t${hexToRgb(trimColor)}` }]);
     } else if (id === "rename_comp") {
       const idNum = parseInt(targetId, 10);
       if (!idNum) return alert("Enter a Competition Unique ID.");
@@ -265,13 +209,7 @@ export default function SaveTweaker() {
       addRules([{ fileType: "edt", summary: `Embargo: ${cLabel}`, command: cmd }]);
     } else if (id === "closed_doors") {
       if (!clubId.trim()) return alert("Select a club first.");
-      addRules([{ fileType: "edt", summary: `Closed Doors (${bcdScope}): ${cLabel}`, command: `"PLAY_BEHIND_CLOSED_DOORS" "${clubId.trim()}" "${bcdScope}" "${toSlashDate(date1)}" "${toSlashDate(date2)}"` }]);
-    } else if (id === "player_ban") {
-      if (!targetId.trim() || !clubId.trim()) return alert("Enter Player Unique ID and select a club.");
-      addRules([{ fileType: "edt", summary: `Ban (${banType}): #${targetId.trim()}`, command: `"BAN" "${banType}" "" "${targetId.trim()}" "" "${clubId.trim()}" "${toSlashDate(date2)}"` }]);
-    } else if (id === "cannot_fly") {
-      if (!targetId.trim()) return alert("Enter Player Unique ID or exact name.");
-      addRules([{ fileType: "edt", summary: `Cannot Fly: ${targetId.trim()}`, command: `"CANNOT_FLY" "${targetId.trim()}"` }]);
+      addRules([{ fileType: "edt", summary: `Closed Doors (All Matches): ${cLabel}`, command: `"PLAY_BEHIND_CLOSED_DOORS" "${clubId.trim()}" "HOME" "${toSlashDate(date1)}" "${toSlashDate(date2)}"` }]);
     } else if (id === "adjectives") {
       const words = parseBulkList(bulkText).map((w) => w.toLowerCase().replace(/"/g, ""));
       if (!words.length) return alert("Enter at least one adjective.");
@@ -287,16 +225,14 @@ export default function SaveTweaker() {
 
   // --- Unified Export ---
   const edtRules = rules.filter((r) => r.fileType === "edt");
-  const ddtRules = rules.filter((r) => r.fileType === "ddt");
   const lncRules = rules.filter((r) => r.fileType === "lnc");
 
   const edtContent = edtRules.length ? `# FM27 Console Creator - Save Tweaker (.edt)\r\n${edtRules.map((r) => r.command).join("\r\n")}` : "";
-  const ddtContent = ddtRules.length ? `# FM27 Console Creator - Save Tweaker (.ddt)\r\n${ddtRules.map((r) => r.command).join("\r\n")}` : "";
   const lncContent = lncRules.length ? `# FM27 Console Creator - Save Tweaker (.lnc)\r\n${lncRules.map((r) => r.command).join("\r\n")}` : "";
 
   const previewText = (() => {
     if (!rules.length) return "# Select any tweak on the left to build your Mod Pack";
-    return [edtContent, ddtContent, lncContent].filter(Boolean).join("\r\n\r\n");
+    return [edtContent, lncContent].filter(Boolean).join("\r\n\r\n");
   })();
 
   const copyAll = async () => {
@@ -325,15 +261,13 @@ export default function SaveTweaker() {
       const zip = new JSZip();
       const safe = (fileName || "fm27_tweaks").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
       const edtFiles = edtContent ? [`${safe}.edt`] : [];
-      const ddtFiles = ddtContent ? [`${safe}.ddt`] : [];
       const lncFiles = lncContent ? [`${safe}.lnc`] : [];
 
       if (edtContent) zip.file(`${safe}.edt`, edtContent);
-      if (ddtContent) zip.file(`${safe}.ddt`, ddtContent);
       if (lncContent) zip.file(`${safe}.lnc`, lncContent);
 
-      zip.file("Install_Files.bat", buildDbInstallBat({ edtFiles, ddtFiles, lncFiles }));
-      zip.file("Uninstall_Files.bat", buildDbUninstallBat({ edtFiles, ddtFiles, lncFiles }));
+      zip.file("Install_Files.bat", buildDbInstallBat({ edtFiles, lncFiles }));
+      zip.file("Uninstall_Files.bat", buildDbUninstallBat({ edtFiles, lncFiles }));
       zip.file(
         "ReadMe.txt",
         [
@@ -370,7 +304,7 @@ export default function SaveTweaker() {
     try {
       const text = await file.text();
       const ext = file.name.split(".").pop()?.toLowerCase();
-      const fileType = ext === "ddt" || ext === "lnc" ? ext : "edt";
+      const fileType = ext === "lnc" ? "lnc" : "edt";
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
       if (!lines.length) {
         setImportStatus("No commands found in that file.");
@@ -563,36 +497,6 @@ export default function SaveTweaker() {
           </div>
         );
 
-      case "set_club_player":
-        return (
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div><label className={labelClass}>Player Unique ID</label><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 2000092161" className={inputClass} /></div>
-            {renderClubLookup("Destination Club")}
-          </div>
-        );
-
-      case "intl_pool":
-        return (
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div><label className={labelClass}>Player Unique ID</label><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 2000092161" className={inputClass} /></div>
-            <div>
-              <label className={labelClass}>National Team</label>
-              <select value={nationId} onChange={(e) => setNationId(e.target.value)} className={inputClass}>
-                {nationsData.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-              </select>
-            </div>
-          </div>
-        );
-
-      case "delete_person":
-      case "cannot_fly":
-        return (
-          <div>
-            <label className={labelClass}>Person Unique ID</label>
-            <input type="text" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 2000092161" className={inputClass} />
-          </div>
-        );
-
       case "rename_club":
         return (
           <div className="space-y-3">
@@ -606,37 +510,10 @@ export default function SaveTweaker() {
           </div>
         );
 
-      case "club_colors":
-        return (
-          <div className="space-y-3">
-            <div className="grid sm:grid-cols-3 gap-3 items-end">
-              <div className="sm:col-span-2">{renderClubLookup("Club")}</div>
-              <div>
-                <label className={labelClass}>Slot</label>
-                <select value={kitSlot} onChange={(e) => setKitSlot(e.target.value)} className={inputClass}>
-                  <option value="0">Titlebar / Icon</option>
-                  <option value="1">Home Kit</option>
-                  <option value="2">Away Kit</option>
-                  <option value="3">Third Kit</option>
-                </select>
-              </div>
-            </div>
-            <div className="rounded-xl px-4 py-2.5 flex items-center justify-between border-2" style={{ backgroundColor: bgColor, color: fgColor, borderColor: trimColor }}>
-              <span className="font-bold text-xs">{clubName || "Color Preview"}</span>
-              <span className="text-[10px] font-mono opacity-80">Slot {kitSlot}</span>
-            </div>
-            <div className="grid sm:grid-cols-3 gap-3">
-              <ColorField label="Foreground" value={fgColor} onChange={setFgColor} />
-              <ColorField label="Background" value={bgColor} onChange={setBgColor} />
-              <ColorField label="Trim" value={trimColor} onChange={setTrimColor} />
-            </div>
-          </div>
-        );
-
       case "rename_comp":
         return (
           <div className="grid sm:grid-cols-3 gap-3">
-            <div><label className={labelClass}>Competition ID</label><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 1301394" className={inputClass} /></div>
+            <div><label className={labelClass}>Competition ID</label><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 29" className={inputClass} /></div>
             <div><label className={labelClass}>Long Name</label><input type="text" value={longName} onChange={(e) => setLongName(e.target.value)} className={inputClass} /></div>
             <div><label className={labelClass}>Short Name</label><input type="text" value={shortName} onChange={(e) => setShortName(e.target.value)} className={inputClass} /></div>
           </div>
@@ -701,39 +578,10 @@ export default function SaveTweaker() {
         return (
           <div className="space-y-3">
             {renderClubLookup("Club")}
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div>
-                <label className={labelClass}>Scope</label>
-                <select value={bcdScope} onChange={(e) => setBcdScope(e.target.value)} className={inputClass}>
-                  <option value="HOME">Home</option>
-                  <option value="LEAGUE">League</option>
-                  <option value="DOMESTIC">Domestic</option>
-                  <option value="GLOBAL">Global</option>
-                </select>
-              </div>
+            <div className="grid sm:grid-cols-2 gap-3">
               <div><label className={labelClass}>Start Date</label><input type="date" value={date1} onChange={(e) => setDate1(e.target.value)} className={inputClass} /></div>
               <div><label className={labelClass}>End Date</label><input type="date" value={date2} onChange={(e) => setDate2(e.target.value)} className={inputClass} /></div>
             </div>
-          </div>
-        );
-
-      case "player_ban":
-        return (
-          <div className="space-y-3">
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div>
-                <label className={labelClass}>Ban Type</label>
-                <select value={banType} onChange={(e) => setBanType(e.target.value)} className={inputClass}>
-                  <option value="DONT_REGISTER">Don't Register</option>
-                  <option value="DOMESTIC">Domestic</option>
-                  <option value="INTERNATIONAL">International</option>
-                  <option value="GLOBAL">Global</option>
-                </select>
-              </div>
-              <div><label className={labelClass}>Player Unique ID</label><input type="text" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 8153988" className={inputClass} /></div>
-              <div><label className={labelClass}>End Date</label><input type="date" value={date2} onChange={(e) => setDate2(e.target.value)} className={inputClass} /></div>
-            </div>
-            {renderClubLookup("Club")}
           </div>
         );
 
@@ -777,7 +625,7 @@ export default function SaveTweaker() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tweaks (e.g., sugar daddy, rename, loan, ban, germany)..."
+              placeholder="Search tweaks (e.g., sugar daddy, rename, loan, closed doors, germany)..."
               className={`${inputClass} pl-9`}
             />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-xs pointer-events-none">
@@ -889,10 +737,10 @@ export default function SaveTweaker() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                 Mod Pack Queue ({rules.length})
               </h3>
-              <InfoTooltip text="Mix as many tweaks as you want. Everything exports into one ZIP with a single Install_Files.bat that puts .edt, .ddt, and .lnc files in the right FM27 Console folders." />
+              <InfoTooltip text="Mix as many tweaks as you want. Everything exports into one ZIP with a single Install_Files.bat that puts .edt and .lnc files in the right FM27 Console folders." />
             </div>
             <div className="flex items-center gap-2">
-              <input ref={fileInputRef} type="file" accept=".edt,.ddt,.lnc,.txt" onChange={handleImport} className="hidden" />
+              <input ref={fileInputRef} type="file" accept=".edt,.lnc,.txt" onChange={handleImport} className="hidden" />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -916,7 +764,7 @@ export default function SaveTweaker() {
 
           {rules.length === 0 ? (
             <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-6 text-center text-xs text-zinc-500">
-              No tweaks added yet. Pick one on the left or import an existing `.edt`, `.ddt`, or `.lnc` file.
+              No tweaks added yet. Pick one on the left or import an existing `.edt` or `.lnc` file.
             </div>
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -928,8 +776,6 @@ export default function SaveTweaker() {
                         className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold uppercase ${
                           rule.fileType === "lnc"
                             ? "bg-purple-500/15 text-purple-400"
-                            : rule.fileType === "ddt"
-                            ? "bg-sky-500/15 text-sky-400"
                             : "bg-emerald-500/15 text-emerald-400"
                         }`}
                       >
@@ -984,12 +830,9 @@ export default function SaveTweaker() {
             {zipLoading ? "Packaging..." : <><Icon name="download" /> Download Mod Pack (.ZIP + .bat)</>}
           </button>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => downloadSingle(edtContent, "edt")} disabled={!edtRules.length} className="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2 px-2 rounded-xl text-xs font-medium disabled:opacity-40">
               .EDT ({edtRules.length})
-            </button>
-            <button type="button" onClick={() => downloadSingle(ddtContent, "ddt")} disabled={!ddtRules.length} className="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2 px-2 rounded-xl text-xs font-medium disabled:opacity-40">
-              .DDT ({ddtRules.length})
             </button>
             <button type="button" onClick={() => downloadSingle(lncContent, "lnc")} disabled={!lncRules.length} className="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 py-2 px-2 rounded-xl text-xs font-medium disabled:opacity-40">
               .LNC ({lncRules.length})
@@ -1000,7 +843,6 @@ export default function SaveTweaker() {
         <div className={`${cardClass} space-y-1.5 text-xs text-zinc-400`}>
           <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Install Paths</h4>
           <p><span className="text-emerald-400 font-mono">.edt</span> &rarr; <code className="text-zinc-300">{FM_DB_PATH}\edt\permanent</code></p>
-          <p><span className="text-sky-400 font-mono">.ddt</span> &rarr; <code className="text-zinc-300">{FM_DB_PATH}\ddt</code></p>
           <p><span className="text-purple-400 font-mono">.lnc</span> &rarr; <code className="text-zinc-300">{FM_DB_PATH}\lnc\all</code></p>
         </div>
       </div>

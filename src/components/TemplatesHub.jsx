@@ -24,7 +24,7 @@ const TEMPLATES = [
     id: "club",
     title: "Club Creator",
     description:
-      "Take over any existing club and overhaul its name, colors, finances, reputation, division, and heritage, complete with a transparent AI Club Logo maker.",
+      "Take over any existing club and overhaul its name, finances, reputation, division, and heritage, complete with a transparent AI Club Logo maker. (In-game kit and titlebar colors cannot be changed with these files.)",
     icon: "shield-halved",
     files: [".lnc", ".edt", ".ddt", "PNG"],
     scope: "New / Mid-Save"
