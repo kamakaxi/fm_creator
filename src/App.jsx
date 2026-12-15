@@ -86,7 +86,6 @@ export default function App() {
             </span>
           </button>
 
-          // Top navigation tabs
           <nav className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-700 rounded-xl">
             <button
               type="button"

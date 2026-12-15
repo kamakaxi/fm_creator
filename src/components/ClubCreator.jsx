@@ -507,20 +507,24 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
             <div className={`${cardClass} space-y-3`}>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold text-white">Rename Stadium (Optional)</h3>
-                <InfoTooltip text="Enter the club's Stadium Unique ID and a new name to rebrand their home ground." />
+                <InfoTooltip text="Search for the club's stadium or enter its Unique ID and a new name to rebrand their home ground." />
               </div>
-              <div className="grid sm:grid-cols-3 gap-3">
+              <div className="space-y-3">
+                <IdLookupField
+                  type="stadiums"
+                  label="Stadium"
+                  value={stadiumId}
+                  onChange={(e) => setStadiumId(e.target.value)}
+                  placeholder="Search stadium or enter Unique ID (optional)"
+                  name="stadiumLookup"
+                />
                 <div>
-                  <label className={labelClass}>Stadium Unique ID</label>
-                  <input type="number" value={stadiumId} onChange={(e) => setStadiumId(e.target.value)} placeholder="Optional" className={inputClass} />
-                </div>
-                <div className="sm:col-span-2">
                   <label className={labelClass}>New Stadium Name</label>
                   <input type="text" value={stadiumName} onChange={(e) => setStadiumName(e.target.value)} placeholder="e.g., IJssel Arena" className={inputClass} />
                 </div>
               </div>
             </div>
-          </div>
+            </div>
         )}
 
         {/* TAB: FINANCES & LEAGUE */}

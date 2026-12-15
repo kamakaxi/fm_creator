@@ -31,6 +31,62 @@ export default {
       return jsonResponse({ error: "Forbidden origin" }, 403);
     }
 
+    // GET /api/search - FM27 D1 database search
+    if (url.pathname === "/api/search" && request.method === "GET") {
+      const type = (url.searchParams.get("type") || "players").toLowerCase();
+      const q = (url.searchParams.get("q") || "").trim();
+
+      if (q.length < 2) {
+        return jsonResponse([]);
+      }
+
+      try {
+        if (type === "players") {
+          const cleanQ = q.replace(/["*^():-]/g, " ").trim();
+          if (!cleanQ) return jsonResponse([]);
+
+          const ftsQuery = cleanQ
+            .split(/\s+/)
+            .map((term) => `"${term}"*`)
+            .join(" ");
+
+          const { results } = await env.fm27_db
+            .prepare(`
+              SELECT p.id, p.name, p.club_id, p.club, p.nation_id, p.nation
+              FROM players_fts f
+              JOIN players p ON p.rowid = f.rowid
+              WHERE players_fts MATCH ?
+              ORDER BY rank
+              LIMIT 25
+            `)
+            .bind(ftsQuery)
+            .all();
+
+          return jsonResponse(results, 200, { "Cache-Control": "public, max-age=3600" });
+        }
+
+        const allowedTables = {
+          clubs: "clubs",
+          competitions: "competitions",
+          nations: "nations",
+          stadiums: "stadiums"
+        };
+        const table = allowedTables[type];
+        if (!table) {
+          return jsonResponse({ error: "Invalid search type" }, 400);
+        }
+
+        const { results } = await env.fm27_db
+          .prepare(`SELECT * FROM ${table} WHERE name LIKE ? ORDER BY name LIMIT 25`)
+          .bind(`%${q}%`)
+          .all();
+
+        return jsonResponse(results, 200, { "Cache-Control": "public, max-age=3600" });
+      } catch (error) {
+        return jsonResponse({ error: `Database Error: ${error.message}` }, 500);
+      }
+    }
+
     // Require client-provided Bearer token (no server key fallback)
     const getClientApiKey = () => {
       const authHeader = request.headers.get("Authorization");

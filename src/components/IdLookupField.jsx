@@ -1,8 +1,24 @@
 import { useState, useEffect, useRef } from "react";
-import { loadClubsDb } from "../data/clubsDb.js";
-import { inputClass, labelClass } from "../data/constants.js";
+import { PROXY_URL, inputClass, labelClass } from "../data/constants.js";
 
-export default function IdLookupField({ label, value, onChange, onSelectClub, placeholder, name }) {
+const TYPE_LABELS = {
+  clubs: "club",
+  players: "player",
+  competitions: "competition",
+  stadiums: "stadium",
+  nations: "nation"
+};
+
+export default function IdLookupField({
+  label,
+  value,
+  onChange,
+  onSelect,
+  onSelectClub,
+  placeholder,
+  name,
+  type = "clubs"
+}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -14,8 +30,10 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
-        dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target)
       ) {
         setShowDropdown(false);
       }
@@ -25,8 +43,7 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    const query = searchTerm.trim().toLowerCase();
+    const query = searchTerm.trim();
 
     if (query.length < 2 || !isNaN(query)) {
       setSearchResults([]);
@@ -34,37 +51,38 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
       return;
     }
 
-    const runSearch = async () => {
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const db = await loadClubsDb();
-        if (cancelled) return;
-        const matches = [];
-        for (let i = 0; i < db.clubs.length; i++) {
-          if (db.clubs[i].nameLower.includes(query)) {
-            matches.push(db.clubs[i]);
-            if (matches.length >= 50) break;
-          }
-        }
-        setSearchResults(matches);
+        const res = await fetch(
+          `${PROXY_URL}/api/search?type=${encodeURIComponent(type)}&q=${encodeURIComponent(query)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setSearchResults(Array.isArray(data) ? data : []);
         setShowDropdown(true);
       } catch (err) {
-        console.error("Club lookup error:", err);
+        if (err.name !== "AbortError") {
+          console.error(`${type} lookup error:`, err);
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+    }, 220);
 
-    const timer = setTimeout(runSearch, 120);
     return () => {
-      cancelled = true;
       clearTimeout(timer);
+      controller.abort();
     };
-  }, [searchTerm]);
+  }, [searchTerm, type]);
 
-  const selectClub = (club) => {
-    onChange({ target: { name, value: String(club.id) } });
-    if (onSelectClub) onSelectClub(club);
+  const selectItem = (item) => {
+    onChange({ target: { name, value: String(item.id) } });
+    if (onSelect) onSelect(item);
+    if (onSelectClub) onSelectClub(item);
     setSearchTerm("");
     setSearchResults([]);
     setShowDropdown(false);
@@ -85,7 +103,21 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
     }
   };
 
+  const getSubtitle = (item) => {
+    if (type === "players") {
+      return `${item.club || "Free Agent"} · ${item.nation || "Unknown"}`;
+    }
+    if ((type === "clubs" || type === "competitions") && item.long_name && item.long_name !== item.name) {
+      return item.long_name;
+    }
+    if (type === "nations" && item.code) {
+      return item.code;
+    }
+    return null;
+  };
+
   const displayValue = isSearching ? searchTerm : value;
+  const entityLabel = TYPE_LABELS[type] || "item";
 
   return (
     <div className="w-full">
@@ -98,7 +130,7 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
           value={displayValue}
           onChange={handleInputChange}
           onFocus={() => searchTerm && setShowDropdown(true)}
-          placeholder={placeholder}
+          placeholder={placeholder || `Search ${entityLabel} or enter ID`}
           className={inputClass}
         />
         {loading && (
@@ -112,37 +144,27 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
             ref={dropdownRef}
             className="absolute z-50 left-0 right-0 mt-1.5 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl max-h-72 overflow-y-auto divide-y divide-zinc-800"
           >
-            {searchResults.map((club) => {
-              const duplicates = searchResults.filter(
-                (c) => c.name === club.name && c.nation === club.nation
-              );
-              const isFemale =
-                duplicates.length > 1 &&
-                club.id === Math.max(...duplicates.map((d) => d.id));
-
+            {searchResults.map((item) => {
+              const subtitle = getSubtitle(item);
               return (
                 <button
-                  key={club.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => selectClub(club)}
+                  onClick={() => selectItem(item)}
                   className="w-full px-3.5 py-2.5 text-left hover:bg-zinc-800 transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
-                      {club.name}
-                      {isFemale && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-semibold">
-                          F
-                        </span>
-                      )}
+                    <div className="text-sm font-medium text-zinc-100 truncate">
+                      {item.name}
                     </div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
-                      {club.nation} · Rep {club.rep || 0}
-                      {club.status ? ` · ${club.status}` : ""}
-                    </div>
+                    {subtitle && (
+                      <div className="text-xs text-zinc-400 mt-0.5 truncate">
+                        {subtitle}
+                      </div>
+                    )}
                   </div>
                   <div className="text-xs font-mono text-emerald-400 shrink-0">
-                    #{club.id}
+                    #{item.id}
                   </div>
                 </button>
               );
@@ -155,13 +177,13 @@ export default function IdLookupField({ label, value, onChange, onSelectClub, pl
             ref={dropdownRef}
             className="absolute z-50 left-0 right-0 mt-1.5 bg-zinc-900 border border-zinc-800 rounded-xl shadow-xl p-3 text-center text-xs text-zinc-500"
           >
-            No clubs found
+            No {type} found
           </div>
         )}
       </div>
       {!value && (
         <p className="text-[11px] text-zinc-500 mt-1">
-          Search by club name or enter a Unique ID directly
+          Search by {entityLabel} name or enter a Unique ID directly
         </p>
       )}
     </div>

@@ -1,15 +1,23 @@
 {
-  "name": "fm-creator",
-  "compatibility_date": "2026-01-10",
-  "main": "cloudflare-worker.js", 
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS"
-  },
-  "kv_namespaces": [
-    {
-      "binding": "IMAGE_TRACKER",
-      "id": "c2ef287ac4d44ed6ad7785a66071c469"
-    }
-  ]
+	"name": "fm-creator",
+	"compatibility_date": "2026-01-10",
+	"main": "cloudflare-worker.js",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "IMAGE_TRACKER",
+			"id": "c2ef287ac4d44ed6ad7785a66071c469"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "fm27_db",
+			"database_name": "fm27-db",
+			"database_id": "3ab10635-8193-4531-a283-19cad3a65b6d",
+			"remote": true
+		}
+	]
 }

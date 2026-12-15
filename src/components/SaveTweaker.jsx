@@ -548,19 +548,55 @@ export default function SaveTweaker() {
 
       case "rename_comp":
         return (
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div><label className={labelClass}>Competition ID</label><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="e.g., 29" className={inputClass} /></div>
-            <div><label className={labelClass}>Long Name</label><input type="text" value={longName} onChange={(e) => setLongName(e.target.value)} className={inputClass} /></div>
-            <div><label className={labelClass}>Short Name</label><input type="text" value={shortName} onChange={(e) => setShortName(e.target.value)} className={inputClass} /></div>
+          <div className="space-y-3">
+            <IdLookupField
+              type="competitions"
+              label="Competition"
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
+              placeholder="Search competition or enter ID (e.g., 29)"
+              name="compLookup"
+            />
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div><label className={labelClass}>Long Name</label><input type="text" value={longName} onChange={(e) => setLongName(e.target.value)} className={inputClass} /></div>
+              <div><label className={labelClass}>Short Name</label><input type="text" value={shortName} onChange={(e) => setShortName(e.target.value)} className={inputClass} /></div>
+            </div>
           </div>
         );
 
       case "rename_stadium":
+        return (
+          <div className="space-y-3">
+            <IdLookupField
+              type="stadiums"
+              label="Stadium"
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
+              placeholder="Search stadium or enter Unique ID"
+              name="stadiumLookup"
+            />
+            <div>
+              <label className={labelClass}>New Display Name</label>
+              <input type="text" value={longName} onChange={(e) => setLongName(e.target.value)} className={inputClass} />
+            </div>
+          </div>
+        );
+
       case "rename_person":
         return (
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div><label className={labelClass}>Unique ID</label><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="Unique ID" className={inputClass} /></div>
-            <div className="sm:col-span-2"><label className={labelClass}>New Display Name</label><input type="text" value={longName} onChange={(e) => setLongName(e.target.value)} className={inputClass} /></div>
+          <div className="space-y-3">
+            <IdLookupField
+              type="players"
+              label="Player / Staff"
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
+              placeholder="Search player name or enter Unique ID"
+              name="personLookup"
+            />
+            <div>
+              <label className={labelClass}>New Display Name</label>
+              <input type="text" value={longName} onChange={(e) => setLongName(e.target.value)} className={inputClass} />
+            </div>
           </div>
         );
 
