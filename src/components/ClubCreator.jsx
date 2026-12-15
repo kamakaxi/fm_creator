@@ -15,13 +15,6 @@ import {
 import { makeTransparentPortrait } from "../utils/removeBg.js";
 import { buildDbInstallBat, buildDbUninstallBat } from "../utils/installBat.js";
 
-const hexToRgb = (hex) => {
-  const clean = (hex || "#000000").replace("#", "").padEnd(6, "0");
-  const r = parseInt(clean.slice(0, 2), 16) || 0;
-  const g = parseInt(clean.slice(2, 4), 16) || 0;
-  const b = parseInt(clean.slice(4, 6), 16) || 0;
-  return `${r} ${g} ${b}`;
-};
 
 const resizePng = (blob, size) =>
   new Promise((resolve, reject) => {
@@ -169,8 +162,6 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
     return { lncLines: lnc, edtLines: edt, ddtLines: ddt };
   }, [
     clubId, selectedClubName, longName, shortName, code3, code6,
-    applyColors, primaryFg, primaryBg, primaryTrim,
-    applyAwayKit, awayFg, awayBg, awayTrim,
     stadiumId, stadiumName, enableBoost, boostBalance, boostRep, boostCap,
     enableSugarDaddy, sugarType, sugarAlter, startInAdmin, swapClubId,
     epppCategory, retireNumber, retireFirst, retireLast, retireReason,
@@ -756,9 +747,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
               <><Icon name="plug" /> Connect Pollinations to Generate</>
             )}
           </button>
-        </div>
-
-        {logoBlob && (
+                  {logoBlob && (
             <button
               type="button"
               onClick={downloadLogoOnly}
@@ -767,6 +756,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
               Download Logo Pack Only (Normal + Small)
             </button>
           )}
+        </div>
 
         {/* Export Box */}
         <div className={`${cardClass} space-y-3`}>
