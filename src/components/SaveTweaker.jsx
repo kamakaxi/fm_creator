@@ -37,6 +37,7 @@ const TWEAKS_CATALOG = [
   { id: "swap_teams", title: "Swap Teams Between Divisions", desc: "Swap the starting leagues of two clubs at save creation.", category: "clubs", fileType: "edt", midSave: false, keywords: "league division move club" },
   { id: "randomise_team", title: "Randomise Squad", desc: "Replace a club's starting players with randomly generated ones.", category: "clubs", fileType: "edt", midSave: false, keywords: "random squad players fake generate" },
   { id: "retire_number", title: "Retire Squad Number", desc: "Permanently lock a shirt number at a club in honor of a player.", category: "clubs", fileType: "edt", midSave: false, keywords: "shirt kit jersey legend heritage" },
+  { id: "famous_number", title: "Famous Squad Number", desc: "Mark a shirt number as a significant/iconic number at a club without locking it.", category: "clubs", fileType: "edt", midSave: false, keywords: "shirt kit jersey iconic famous heritage" },
   { id: "eppp", title: "EPPP Academy Category (England)", desc: "Set an English club's starting youth academy category (1 to 4).", category: "clubs", fileType: "edt", midSave: false, keywords: "youth academy england" },
 
   // Transfers & Loans
@@ -51,7 +52,7 @@ const TWEAKS_CATALOG = [
   { id: "real_nt", title: "Real National Teams (Germany / Japan)", desc: "Switch national teams between real players and greyed-out fake squads.", category: "names", fileType: "lnc", midSave: true, keywords: "germany japan fake national team" },
 
   // Bans & Rules
-  { id: "embargo", title: "Transfer Embargo", desc: "Block a club's signings between two dates (full or age-restricted).", category: "rules", fileType: "edt", midSave: false, keywords: "ban transfer window restrict" },
+  { id: "embargo", title: "Transfer Embargo", desc: "Block a club's signings between two dates (full, age-restricted, or free-agent-only).", category: "rules", fileType: "edt", midSave: false, keywords: "ban transfer window restrict free agent attached" },
   { id: "closed_doors", title: "Play Behind Closed Doors", desc: "Force all of a club's matches (home and away) in a date window to have zero spectators.", category: "rules", fileType: "edt", midSave: false, keywords: "stadium ban empty fans" },
   { id: "adjectives", title: "Headline Adjectives", desc: "Add custom positive or negative words to English news headlines.", category: "rules", fileType: "edt", midSave: false, keywords: "media news text immersion" },
   { id: "blocked_name", title: "Block Newgen Names", desc: "Prevent specific personal names from being generated for newgens.", category: "rules", fileType: "lnc", midSave: true, experimental: true, keywords: "filter regen name immersion" }
@@ -157,6 +158,9 @@ export default function SaveTweaker() {
     } else if (id === "retire_number") {
       if (!clubId.trim() || !firstName.trim() || !lastName.trim()) return alert("Select a club and enter first and last name.");
       addRules([{ fileType: "edt", summary: `Retire #${retireNum} at ${cLabel}`, command: `"RETIRED_SQUAD_NUMBER" "${clubId.trim()}" ${parseInt(retireNum, 10) || 10} "${firstName.trim()}" "${lastName.trim()}" "${retireReason}"` }]);
+    } else if (id === "famous_number") {
+      if (!clubId.trim() || !firstName.trim() || !lastName.trim()) return alert("Select a club and enter first and last name.");
+      addRules([{ fileType: "edt", summary: `Famous #${retireNum} at ${cLabel}`, command: `"FAMOUS_SQUAD_NUMBER" "${clubId.trim()}" ${parseInt(retireNum, 10) || 9} "${firstName.trim()}" "${lastName.trim()}"` }]);
     } else if (id === "eppp") {
       if (!clubId.trim()) return alert("Select an English club.");
       const ident = clubName ? `${clubId.trim()}-${clubName}` : clubId.trim();
@@ -206,11 +210,17 @@ export default function SaveTweaker() {
       addRules([{ fileType: "lnc", summary: `${nName}: ${ntFlag === "0" ? "Real Players" : "Fake Squad"}`, command: `"FAKE_NATIONAL_TEAM"\t${nid}\t${ntFlag}` }]);
     } else if (id === "embargo") {
       if (!clubId.trim()) return alert("Select a club first.");
-      const cmd =
-        embargoKind === "TRANSFER_EMBARGO_AGE_RESTRICTION"
-          ? `"TRANSFER_EMBARGO_AGE_RESTRICTION" "${clubId.trim()}" "${toSlashDate(date1)}" "${toSlashDate(date2)}" ${parseInt(embargoAge, 10) || 21}`
-          : `"TRANSFER_EMBARGO" "${clubId.trim()}" "${toSlashDate(date1)}" "${toSlashDate(date2)}" "01/01/1900"`;
-      addRules([{ fileType: "edt", summary: `Embargo: ${cLabel}`, command: cmd }]);
+      let cmd = `"TRANSFER_EMBARGO" "${clubId.trim()}" "${toSlashDate(date1)}" "${toSlashDate(date2)}" "01/01/1900"`;
+      let label = `Embargo: ${cLabel}`;
+      if (embargoKind === "TRANSFER_EMBARGO_AGE_RESTRICTION") {
+        cmd = `"TRANSFER_EMBARGO_AGE_RESTRICTION" "${clubId.trim()}" "${toSlashDate(date1)}" "${toSlashDate(date2)}" ${parseInt(embargoAge, 10) || 21}`;
+        label = `Age Embargo (U${parseInt(embargoAge, 10) || 21}): ${cLabel}`;
+      } else if (embargoKind === "ATTACHED_PLAYER_EMBARGO") {
+        const clubTarget = clubName || clubId.trim();
+        cmd = `"ATTACHED_PLAYER_EMBARGO" "${clubTarget}" "${toSlashDate(date1)}" "${toSlashDate(date2)}"`;
+        label = `Free-Agent-Only Embargo: ${cLabel}`;
+      }
+      addRules([{ fileType: "edt", summary: label, command: cmd }]);
     } else if (id === "closed_doors") {
       if (!clubId.trim()) return alert("Select a club first.");
       addRules([{ fileType: "edt", summary: `Closed Doors (All Matches): ${cLabel}`, command: `"PLAY_BEHIND_CLOSED_DOORS" "${clubId.trim()}" "HOME" "${toSlashDate(date1)}" "${toSlashDate(date2)}"` }]);
@@ -446,6 +456,27 @@ export default function SaveTweaker() {
           </div>
         );
 
+        case "famous_number":
+        return (
+          <div className="space-y-3">
+            {renderClubLookup("Club")}
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className={labelClass}>Shirt #</label>
+                <input type="number" min="1" max="99" value={retireNum} onChange={(e) => setRetireNum(e.target.value)} className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>First Name</label>
+                <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="First" className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>Last Name</label>
+                <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Last" className={inputClass} />
+              </div>
+            </div>
+          </div>
+        );
+
       case "eppp":
         return (
           <div className="grid sm:grid-cols-3 gap-3 items-end">
@@ -567,6 +598,7 @@ export default function SaveTweaker() {
                 <label className={labelClass}>Type</label>
                 <select value={embargoKind} onChange={(e) => setEmbargoKind(e.target.value)} className={inputClass}>
                   <option value="TRANSFER_EMBARGO">Full Embargo</option>
+                  <option value="ATTACHED_PLAYER_EMBARGO">Free-Agent-Only (No Contracted Signings)</option>
                   <option value="TRANSFER_EMBARGO_AGE_RESTRICTION">Age Restricted</option>
                 </select>
               </div>

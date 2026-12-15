@@ -66,8 +66,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950">
-      <header className="sticky top-0 z-20 bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-800/80">
+    <div className="min-h-screen bg-[#0f172a] text-slate-100 flex flex-col">
+      <header className="sticky top-0 z-30 bg-[#1e293b]/95 backdrop-blur border-b border-slate-700/90 shadow-md shadow-black/20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
           
           <button
@@ -86,14 +86,15 @@ export default function App() {
             </span>
           </button>
 
-          <nav className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl">
+          // Top navigation tabs
+          <nav className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-700 rounded-xl">
             <button
               type="button"
               onClick={() => changeView("home")}
               className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                 view === "home"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white hover:bg-slate-800"
               }`}
             >
               Home
@@ -103,8 +104,8 @@ export default function App() {
               onClick={() => changeView("templates")}
               className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                 view === "templates" || view === "regen" || view === "retain" || view === "club"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white hover:bg-slate-800"
               }`}
             >
               Templates
@@ -114,8 +115,8 @@ export default function App() {
               onClick={() => changeView("tweaker")}
               className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                 view === "tweaker"
-                  ? "bg-zinc-800 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white hover:bg-slate-800"
               }`}
             >
               Save Tweaker

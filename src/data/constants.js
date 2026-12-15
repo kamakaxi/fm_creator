@@ -1,4 +1,4 @@
-export const VERSION = "2.4.3";
+export const VERSION = "2.4.4";
 export const FM_YEAR = 2027;
 export const FM_DB_PATH = "\\XboxGames\\Football Manager 27 Console\\Content\\shared\\data\\database\\db\\2700";
 export const FM_DOCS_PATH = "\\Documents\\Sports Interactive\\Football Manager 27 Console\\";
@@ -36,7 +36,11 @@ export const DEFAULT_REGEN_DATA = {
 export const VALID_AI_MODELS = ["flux", "nanobanana-pro"];
 export const DYNAMIC_PA_VALUES = ["-10", "-95", "-9", "-85", "-8"];
 
+export const cardClass =
+  "bg-slate-800/95 border border-slate-700/90 rounded-2xl p-5 shadow-lg shadow-black/20";
+
 export const inputClass =
-  "w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all disabled:opacity-50";
-export const labelClass = "block text-xs font-medium text-zinc-400 mb-1.5";
-export const cardClass = "bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-5";
+  "w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition-colors";
+
+export const labelClass =
+  "block text-xs font-medium text-slate-300 mb-1.5";

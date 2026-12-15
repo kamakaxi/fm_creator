@@ -15,6 +15,7 @@ import {
 import { makeTransparentPortrait } from "../utils/removeBg.js";
 import { buildDbInstallBat, buildDbUninstallBat } from "../utils/installBat.js";
 
+const toSlashDate = (iso) => (iso && iso.includes("-") ? iso.split("-").reverse().join("/") : "");
 
 const resizePng = (blob, size) =>
   new Promise((resolve, reject) => {
@@ -105,6 +106,16 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
   const [retireLast, setRetireLast] = useState("");
   const [retireReason, setRetireReason] = useState("LEGEND");
 
+  // Free-Agent-Only Embargo (.edt)
+  const [enableFreeAgentEmbargo, setEnableFreeAgentEmbargo] = useState(false);
+  const [embargoStart, setEmbargoStart] = useState("2026-07-01");
+  const [embargoEnd, setEmbargoEnd] = useState("2027-01-01");
+
+  // Famous Squad Number (.edt)
+  const [famousNumber, setFamousNumber] = useState("");
+  const [famousFirst, setFamousFirst] = useState("");
+  const [famousLast, setFamousLast] = useState("");
+
   // AI Logo Maker
   const [logoStyle, setLogoStyle] = useState("modern minimalist flat vector");
   const [logoShape, setLogoShape] = useState("classic European football shield");
@@ -157,7 +168,17 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
           `"RETIRED_SQUAD_NUMBER" "${id}" ${parseInt(retireNumber, 10)} "${retireFirst.trim()}" "${retireLast.trim()}" "${retireReason}"`
         );
       }
-
+      if (enableFreeAgentEmbargo) {
+        const clubTarget = selectedClubName || String(id);
+        edt.push(
+          `"ATTACHED_PLAYER_EMBARGO" "${clubTarget}" "${toSlashDate(embargoStart)}" "${toSlashDate(embargoEnd)}"`
+        );
+      }
+      if (famousNumber && famousFirst.trim() && famousLast.trim()) {
+        edt.push(
+          `"FAMOUS_SQUAD_NUMBER" "${id}" ${parseInt(famousNumber, 10)} "${famousFirst.trim()}" "${famousLast.trim()}"`
+        );
+      }
       if (retainClubPlayers) {
         ddt.push(`"RETAIN_PLAYERS" "${id}"`);
       }
@@ -169,7 +190,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
     stadiumId, stadiumName, enableBoost, boostBalance, boostRep, boostCap,
     enableSugarDaddy, sugarType, sugarAlter, startInAdmin, randomiseTeam,
     swapClubId, epppCategory, retireNumber, retireFirst, retireLast,
-    retireReason, retainClubPlayers
+    retireReason, retainClubPlayers, enableFreeAgentEmbargo, embargoStart, embargoEnd, famousNumber, famousFirst, famousLast
   ]);
 
   const hasAnyOutput = lncLines.length > 0 || edtLines.length > 0 || ddtLines.length > 0 || Boolean(logoBlob);
@@ -614,37 +635,89 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
                 Auto-retain this club's full squad (.ddt)
               </label>
             </div>
+            <div className={`${cardClass} space-y-4`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-white">Free-Agent-Only Embargo</h3>
+                  <InfoTooltip text="Blocks signing players currently under contract during the date window, forcing a free-agent and youth rebuild." />
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableFreeAgentEmbargo}
+                    onChange={(e) => setEnableFreeAgentEmbargo(e.target.checked)}
+                    className="accent-emerald-500"
+                  />
+                  Enable
+                </label>
+              </div>
+              {enableFreeAgentEmbargo && (
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelClass}>Start Date</label>
+                    <input type="date" value={embargoStart} onChange={(e) => setEmbargoStart(e.target.value)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>End Date</label>
+                    <input type="date" value={embargoEnd} onChange={(e) => setEmbargoEnd(e.target.value)} className={inputClass} />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {/* TAB: HERITAGE */}
         {activeTab === "heritage" && (
-          <div className={`${cardClass} space-y-4`}>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-white">Retire a Squad Number (Optional)</h3>
-              <InfoTooltip text="Permanently retires a shirt number at your club in honor of a legend, fans, or future star." />
+          <div className="space-y-5">
+            <div className={`${cardClass} space-y-4`}>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-white">Retire a Squad Number (Optional)</h3>
+                <InfoTooltip text="Permanently retires a shirt number at your club in honor of a legend, fans, or future star." />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className={labelClass}>Shirt #</label>
+                  <input type="number" min="1" max="99" value={retireNumber} onChange={(e) => setRetireNumber(e.target.value)} placeholder="e.g., 14" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>First Name</label>
+                  <input type="text" value={retireFirst} onChange={(e) => setRetireFirst(e.target.value)} placeholder="First" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Last Name</label>
+                  <input type="text" value={retireLast} onChange={(e) => setRetireLast(e.target.value)} placeholder="Last" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Reason</label>
+                  <select value={retireReason} onChange={(e) => setRetireReason(e.target.value)} className={inputClass}>
+                    <option value="LEGEND">Legend</option>
+                    <option value="FANS">Fans</option>
+                    <option value="POSTHUMOUS">Posthumous</option>
+                    <option value="FUTURE">Future</option>
+                  </select>
+                </div>
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label className={labelClass}>Shirt #</label>
-                <input type="number" min="1" max="99" value={retireNumber} onChange={(e) => setRetireNumber(e.target.value)} placeholder="e.g., 14" className={inputClass} />
+
+            <div className={`${cardClass} space-y-4`}>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-white">Famous Squad Number (Optional)</h3>
+                <InfoTooltip text="Marks a shirt number as a significant/iconic number at your club without permanently locking it." />
               </div>
-              <div>
-                <label className={labelClass}>First Name</label>
-                <input type="text" value={retireFirst} onChange={(e) => setRetireFirst(e.target.value)} placeholder="First" className={inputClass} />
-              </div>
-              <div>
-                <label className={labelClass}>Last Name</label>
-                <input type="text" value={retireLast} onChange={(e) => setRetireLast(e.target.value)} placeholder="Last" className={inputClass} />
-              </div>
-              <div>
-                <label className={labelClass}>Reason</label>
-                <select value={retireReason} onChange={(e) => setRetireReason(e.target.value)} className={inputClass}>
-                  <option value="LEGEND">Legend</option>
-                  <option value="FANS">Fans</option>
-                  <option value="POSTHUMOUS">Posthumous</option>
-                  <option value="FUTURE">Future</option>
-                </select>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className={labelClass}>Shirt #</label>
+                  <input type="number" min="1" max="99" value={famousNumber} onChange={(e) => setFamousNumber(e.target.value)} placeholder="e.g., 9" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>First Name</label>
+                  <input type="text" value={famousFirst} onChange={(e) => setFamousFirst(e.target.value)} placeholder="First" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Last Name</label>
+                  <input type="text" value={famousLast} onChange={(e) => setFamousLast(e.target.value)} placeholder="Last" className={inputClass} />
+                </div>
               </div>
             </div>
           </div>
