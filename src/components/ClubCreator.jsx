@@ -94,6 +94,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
   const [sugarAlter, setSugarAlter] = useState("1");
 
   const [startInAdmin, setStartInAdmin] = useState(false);
+  const [randomiseTeam, setRandomiseTeam] = useState(false);
   const [swapClubId, setSwapClubId] = useState("");
   const [epppCategory, setEpppCategory] = useState("");
   const [retainClubPlayers, setRetainClubPlayers] = useState(true);
@@ -141,6 +142,9 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
       if (startInAdmin) {
         edt.push(`"START_IN_ADMIN" "${id}"`);
       }
+      if (randomiseTeam) {
+        edt.push(`"RANDOMISE_TEAM" "${id}"`);
+      }
       if (swapClubId.trim()) {
         edt.push(`"SWAP_TEAMS" "${id}" "${swapClubId.trim()}"`);
       }
@@ -163,9 +167,9 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
   }, [
     clubId, selectedClubName, longName, shortName, code3, code6,
     stadiumId, stadiumName, enableBoost, boostBalance, boostRep, boostCap,
-    enableSugarDaddy, sugarType, sugarAlter, startInAdmin, swapClubId,
-    epppCategory, retireNumber, retireFirst, retireLast, retireReason,
-    retainClubPlayers
+    enableSugarDaddy, sugarType, sugarAlter, startInAdmin, randomiseTeam,
+    swapClubId, epppCategory, retireNumber, retireFirst, retireLast,
+    retireReason, retainClubPlayers
   ]);
 
   const hasAnyOutput = lncLines.length > 0 || edtLines.length > 0 || ddtLines.length > 0 || Boolean(logoBlob);
@@ -594,6 +598,18 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
               </div>
 
               <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={randomiseTeam}
+                  onChange={(e) => setRandomiseTeam(e.target.checked)}
+                  className="accent-emerald-500"
+                />
+                <span>
+                  Randomise Squad (<code className="text-emerald-400">RANDOMISE_TEAM</code>) - replaces the club's starting players with generated ones
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer">
                 <input type="checkbox" checked={retainClubPlayers} onChange={(e) => setRetainClubPlayers(e.target.checked)} className="accent-emerald-500" />
                 Auto-retain this club's full squad (.ddt)
               </label>
@@ -756,6 +772,44 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
               Download Logo Pack Only (Normal + Small)
             </button>
           )}
+        </div>
+
+        {/* External Kit Maker */}
+        <div className={`${cardClass} space-y-3`}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                Custom 2D & 3D Kits
+              </h3>
+              <InfoTooltip text="Design custom Home, Away, and Third kits on FM Kit Creator, then drop the downloaded kit folder into your FM27 Console graphics folder." />
+            </div>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
+              External Tool
+            </span>
+          </div>
+
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Want custom shirts to match your new badge? Build Home, Away, and Third kits with{" "}
+            <strong className="text-zinc-200">FM Kit Creator</strong> and extract them into{" "}
+            <code className="text-zinc-300 bg-zinc-950 px-1.5 py-0.5 rounded">[User]{FM_DOCS_PATH}\graphics\kits</code>.
+          </p>
+
+          {clubId.trim() && (
+            <div className="text-xs bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between">
+              <span className="text-zinc-400">Your Club Unique ID:</span>
+              <code className="font-mono font-semibold text-emerald-400">{clubId.trim()}</code>
+            </div>
+          )}
+
+          <a
+            href="https://fmkitcreator.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors"
+          >
+            <Icon name="shirt" /> Open FM Kit Creator
+            <Icon name="arrow-up-right-from-square" className="text-[10px] opacity-70" />
+          </a>
         </div>
 
         {/* Export Box */}

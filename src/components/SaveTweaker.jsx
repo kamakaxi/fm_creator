@@ -35,6 +35,7 @@ const TWEAKS_CATALOG = [
   { id: "boost_club", title: "Boost Club (Cash, Rep & Stadium)", desc: "Override a club's starting bank balance, reputation, and stadium capacity.", category: "clubs", fileType: "edt", midSave: false, keywords: "money balance reputation capacity" },
   { id: "admin", title: "Start in Administration", desc: "Place a club into financial administration on day one.", category: "clubs", fileType: "edt", midSave: false, keywords: "bankrupt debt insolvent takeover" },
   { id: "swap_teams", title: "Swap Teams Between Divisions", desc: "Swap the starting leagues of two clubs at save creation.", category: "clubs", fileType: "edt", midSave: false, keywords: "league division move club" },
+  { id: "randomise_team", title: "Randomise Squad", desc: "Replace a club's starting players with randomly generated ones.", category: "clubs", fileType: "edt", midSave: false, keywords: "random squad players fake generate" },
   { id: "retire_number", title: "Retire Squad Number", desc: "Permanently lock a shirt number at a club in honor of a player.", category: "clubs", fileType: "edt", midSave: false, keywords: "shirt kit jersey legend heritage" },
   { id: "eppp", title: "EPPP Academy Category (England)", desc: "Set an English club's starting youth academy category (1 to 4).", category: "clubs", fileType: "edt", midSave: false, keywords: "youth academy england" },
 
@@ -147,6 +148,9 @@ export default function SaveTweaker() {
     } else if (id === "admin") {
       if (!clubId.trim()) return alert("Select a club first.");
       addRules([{ fileType: "edt", summary: `Administration: ${cLabel}`, command: `"START_IN_ADMIN" "${clubId.trim()}"` }]);
+    } else if (id === "randomise_team") {
+      if (!clubId.trim()) return alert("Select a club first.");
+      addRules([{ fileType: "edt", summary: `Randomise Squad: ${cLabel}`, command: `"RANDOMISE_TEAM" "${clubId.trim()}"` }]);
     } else if (id === "swap_teams") {
       if (!clubId.trim() || !clubId2.trim()) return alert("Select both clubs.");
       addRules([{ fileType: "edt", summary: `Swap ${cLabel} <-> ${cLabel2}`, command: `"SWAP_TEAMS" "${clubId.trim()}" "${clubId2.trim()}"` }]);
@@ -401,6 +405,7 @@ export default function SaveTweaker() {
         );
 
       case "admin":
+      case "randomise_team":
         return renderClubLookup("Club");
 
       case "swap_teams":
