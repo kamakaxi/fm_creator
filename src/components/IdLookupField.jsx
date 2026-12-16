@@ -146,6 +146,18 @@ export default function IdLookupField({
           >
             {searchResults.map((item) => {
               const subtitle = getSubtitle(item);
+              const isWomenClub =
+                type === "clubs" &&
+                (() => {
+                  const sameName = searchResults.filter(
+                    (c) => c.name.toLowerCase() === item.name.toLowerCase()
+                  );
+                  return (
+                    sameName.length > 1 &&
+                    Number(item.id) === Math.max(...sameName.map((c) => Number(c.id)))
+                  );
+                })();
+
               return (
                 <button
                   key={item.id}
@@ -154,8 +166,13 @@ export default function IdLookupField({
                   className="w-full px-3.5 py-2.5 text-left hover:bg-zinc-800 transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-zinc-100 truncate">
-                      {item.name}
+                    <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
+                      <span className="truncate">{item.name}</span>
+                      {isWomenClub && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-semibold shrink-0">
+                          Women
+                        </span>
+                      )}
                     </div>
                     {subtitle && (
                       <div className="text-xs text-zinc-400 mt-0.5 truncate">

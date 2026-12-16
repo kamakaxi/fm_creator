@@ -77,7 +77,7 @@ export default {
         }
 
         const { results } = await env.fm27_db
-          .prepare(`SELECT * FROM ${table} WHERE name LIKE ? ORDER BY name LIMIT 25`)
+          .prepare(`SELECT * FROM ${table} WHERE name LIKE ? ORDER BY name, CAST(id AS INTEGER) ASC LIMIT 25`)
           .bind(`%${q}%`)
           .all();
 
