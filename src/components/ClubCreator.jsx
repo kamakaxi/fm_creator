@@ -421,12 +421,6 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
             onSelectClub={(c) => {
               setSelectedClubName(c.name);
               if (!shortName) setShortName(c.name);
-              if (/^#[0-9A-Fa-f]{6}$/.test(c.primaryColor || "")) {
-                setPrimaryBg(c.primaryColor);
-              }
-              if (/^#[0-9A-Fa-f]{6}$/.test(c.secondaryColor || "")) {
-                setPrimaryFg(c.secondaryColor);
-              }
               if (c.stadiumId) {
                 setStadiumId(String(c.stadiumId));
                 setCurrentStadiumName(c.stadiumName || "");
