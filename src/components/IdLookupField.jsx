@@ -162,20 +162,33 @@ export default function IdLookupField({
                   onClick={() => selectItem(item)}
                   className="w-full px-3.5 py-2.5 text-left hover:bg-zinc-800 transition-colors flex items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
-                      <span className="truncate">{item.name}</span>
-                      {isWomenClub && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-semibold shrink-0">
-                          Women
-                        </span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.logoUrl && (
+                      <img
+                        src={item.logoUrl}
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                        className="w-6 h-6 object-contain shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
+                        <span className="truncate">{item.name}</span>
+                        {isWomenClub && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-semibold shrink-0">
+                            Women
+                          </span>
+                        )}
+                      </div>
+                      {subtitle && (
+                        <div className="text-xs text-zinc-400 mt-0.5 truncate">
+                          {subtitle}
+                        </div>
                       )}
                     </div>
-                    {subtitle && (
-                      <div className="text-xs text-zinc-400 mt-0.5 truncate">
-                        {subtitle}
-                      </div>
-                    )}
                   </div>
                   <div className="text-xs font-mono text-emerald-400 shrink-0">
                     #{item.id}

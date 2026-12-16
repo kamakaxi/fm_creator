@@ -231,6 +231,17 @@ export default function App() {
             <a href="https://fmkitcreator.com/" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 transition-colors">
               Kit Creator
             </a>
+            <span>
+              Logos by{" "}
+              <a
+                href="https://football-logos.cc/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-zinc-300 hover:text-emerald-400 underline underline-offset-2 transition-colors"
+              >
+                football-logos.cc
+              </a>
+            </span>
             <button type="button" onClick={() => setShowPrivacyModal(true)} className="hover:text-zinc-300 transition-colors">
               Privacy
             </button>
