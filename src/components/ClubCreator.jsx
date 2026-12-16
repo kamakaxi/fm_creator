@@ -83,6 +83,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
 
   const [stadiumId, setStadiumId] = useState("");
   const [stadiumName, setStadiumName] = useState("");
+  const [currentStadiumName, setCurrentStadiumName] = useState("");
 
   // Finances & League (.edt / .ddt)
   const [enableBoost, setEnableBoost] = useState(false);
@@ -411,11 +412,28 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
             value={clubId}
             onChange={(e) => {
               setClubId(e.target.value);
-              if (!e.target.value) setSelectedClubName("");
+              if (!e.target.value) {
+                setSelectedClubName("");
+                setStadiumId("");
+                setCurrentStadiumName("");
+              }
             }}
             onSelectClub={(c) => {
               setSelectedClubName(c.name);
               if (!shortName) setShortName(c.name);
+              if (/^#[0-9A-Fa-f]{6}$/.test(c.primaryColor || "")) {
+                setPrimaryBg(c.primaryColor);
+              }
+              if (/^#[0-9A-Fa-f]{6}$/.test(c.secondaryColor || "")) {
+                setPrimaryFg(c.secondaryColor);
+              }
+              if (c.stadiumId) {
+                setStadiumId(String(c.stadiumId));
+                setCurrentStadiumName(c.stadiumName || "");
+              } else {
+                setStadiumId("");
+                setCurrentStadiumName("");
+              }
             }}
             placeholder="Search club by name or enter Unique ID"
             name="baseClub"
@@ -514,17 +532,26 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
                   type="stadiums"
                   label="Stadium"
                   value={stadiumId}
-                  onChange={(e) => setStadiumId(e.target.value)}
+                  onChange={(e) => {
+                    setStadiumId(e.target.value);
+                    if (!e.target.value) setCurrentStadiumName("");
+                  }}
+                  onSelect={(s) => setCurrentStadiumName(s.name || "")}
                   placeholder="Search stadium or enter Unique ID (optional)"
                   name="stadiumLookup"
                 />
+                {currentStadiumName && stadiumId && (
+                  <p className="text-[11px] text-zinc-400 -mt-1.5">
+                    Auto-filled stadium: <span className="text-zinc-200">{currentStadiumName}</span> (#{stadiumId})
+                  </p>
+                )}
                 <div>
                   <label className={labelClass}>New Stadium Name</label>
                   <input type="text" value={stadiumName} onChange={(e) => setStadiumName(e.target.value)} placeholder="e.g., IJssel Arena" className={inputClass} />
                 </div>
               </div>
             </div>
-            </div>
+          </div>
         )}
 
         {/* TAB: FINANCES & LEAGUE */}
@@ -840,7 +867,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
               <><Icon name="plug" /> Connect Pollinations to Generate</>
             )}
           </button>
-                  {logoBlob && (
+          {logoBlob && (
             <button
               type="button"
               onClick={downloadLogoOnly}

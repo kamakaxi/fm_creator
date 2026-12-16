@@ -76,6 +76,20 @@ export default {
           return jsonResponse({ error: "Invalid search type" }, 400);
         }
 
+        if (type === "clubs") {
+          const { results } = await env.fm27_db
+            .prepare(`
+              SELECT * FROM clubs
+              WHERE name LIKE ? OR longName LIKE ?
+              ORDER BY CASE WHEN name LIKE ? THEN 0 ELSE 1 END, name, CAST(id AS INTEGER) ASC
+              LIMIT 25
+            `)
+            .bind(`%${q}%`, `%${q}%`, `${q}%`)
+            .all();
+
+          return jsonResponse(results, 200, { "Cache-Control": "public, max-age=3600" });
+        }
+
         const { results } = await env.fm27_db
           .prepare(`SELECT * FROM ${table} WHERE name LIKE ? ORDER BY name, CAST(id AS INTEGER) ASC LIMIT 25`)
           .bind(`%${q}%`)

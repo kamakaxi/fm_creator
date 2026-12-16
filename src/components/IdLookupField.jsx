@@ -107,7 +107,14 @@ export default function IdLookupField({
     if (type === "players") {
       return `${item.club || "Free Agent"} · ${item.nation || "Unknown"}`;
     }
-    if ((type === "clubs" || type === "competitions") && item.long_name && item.long_name !== item.name) {
+    if (type === "clubs") {
+      const parts = [item.division, item.nation].filter(Boolean);
+      if (parts.length > 0) return parts.join(" · ");
+      const longN = item.longName || item.long_name;
+      if (longN && longN !== item.name) return longN;
+      return null;
+    }
+    if (type === "competitions" && item.long_name && item.long_name !== item.name) {
       return item.long_name;
     }
     if (type === "nations" && item.code) {
@@ -146,17 +153,8 @@ export default function IdLookupField({
           >
             {searchResults.map((item) => {
               const subtitle = getSubtitle(item);
-              const isWomenClub =
-                type === "clubs" &&
-                (() => {
-                  const sameName = searchResults.filter(
-                    (c) => c.name.toLowerCase() === item.name.toLowerCase()
-                  );
-                  return (
-                    sameName.length > 1 &&
-                    Number(item.id) === Math.max(...sameName.map((c) => Number(c.id)))
-                  );
-                })();
+              const isWomenClub = type === "clubs" && Boolean(item.women);
+              const hasColors = type === "clubs" && item.primaryColor;
 
               return (
                 <button
@@ -165,20 +163,34 @@ export default function IdLookupField({
                   onClick={() => selectItem(item)}
                   className="w-full px-3.5 py-2.5 text-left hover:bg-zinc-800 transition-colors flex items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
-                      <span className="truncate">{item.name}</span>
-                      {isWomenClub && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-semibold shrink-0">
-                          Women
-                        </span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {hasColors && (
+                      <span
+                        className="w-3.5 h-3.5 rounded-full shrink-0 border border-zinc-600 overflow-hidden flex"
+                        title={`${item.primaryColor} / ${item.secondaryColor || ""}`}
+                      >
+                        <span className="w-1/2 h-full" style={{ backgroundColor: item.primaryColor }} />
+                        <span
+                          className="w-1/2 h-full"
+                          style={{ backgroundColor: item.secondaryColor || item.primaryColor }}
+                        />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
+                        <span className="truncate">{item.name}</span>
+                        {isWomenClub && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-semibold shrink-0">
+                            Women
+                          </span>
+                        )}
+                      </div>
+                      {subtitle && (
+                        <div className="text-xs text-zinc-400 mt-0.5 truncate">
+                          {subtitle}
+                        </div>
                       )}
                     </div>
-                    {subtitle && (
-                      <div className="text-xs text-zinc-400 mt-0.5 truncate">
-                        {subtitle}
-                      </div>
-                    )}
                   </div>
                   <div className="text-xs font-mono text-emerald-400 shrink-0">
                     #{item.id}
