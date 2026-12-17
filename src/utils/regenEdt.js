@@ -36,14 +36,16 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const buildRegenCommand = (data) => {
   const dob = data.dobRandom ? "" : data.dobInput.split("-").reverse().join("/");
   const nation = data.nationRandom ? "" : data.nation;
+  const gender = data.gender || "MALE";
 
   if (data.mode === "simple") {
-    return `"FUTURE_REGEN" "${data.firstName}" "${data.commonName}" "${data.lastName}" "${dob}" "${nation}" "${data.favTeam}"`;
+    return `"FUTURE_REGEN" "${data.firstName}" "${data.commonName}" "${data.lastName}" "${dob}" "${nation}" "${data.favTeam}" "${gender}"`;
   }
 
   const skin = data.skinToneRandom ? "" : data.skinTone;
   const pa = data.paMode === "dynamic" ? data.pa_dynamic : data.pa_custom;
-  return `"DETAILED_FUTURE_REGEN" "${data.firstName}" "${data.commonName}" "${data.lastName}" "${dob}" "${nation}" "${data.favTeam}" "${data.ethnicity}" "${skin}" "${data.hairColour}" "${data.height}" "${data.weight}" "${data.foot}" "${data.position}" "" "${data.birthCity}" "${data.ca}" "${pa}" "${data.clubId}" "${data.gender}"`;
+  const favNumber = data.favNumber || "";
+  return `"DETAILED_FUTURE_REGEN" "${data.firstName}" "${data.commonName}" "${data.lastName}" "${dob}" "${nation}" "${data.favTeam}" "${data.ethnicity}" "${skin}" "${data.hairColour}" "${data.height}" "${data.weight}" "${data.foot}" "${data.position}" "${favNumber}" "${data.birthCity}" "${data.ca}" "${pa}" "${data.clubId}" "${gender}"`;
 };
 
 export const parseEdtRegens = (text) => {
@@ -62,21 +64,23 @@ export const parseEdtRegens = (text) => {
     }
 
     const cmd = tokens[0];
-    if (cmd !== "DETAILED_FUTURE_REGEN" && cmd !== "FUTURE_REGEN") continue;
+    const isSimpleCmd = cmd === "FUTURE_REGEN" || cmd === "SI_FUTURE_REGEN";
+    const isDetailedCmd = cmd === "DETAILED_FUTURE_REGEN" || cmd === "SI_DETAILED_FUTURE_REGEN";
+    if (!isSimpleCmd && !isDetailedCmd) continue;
 
     const rawDob = tokens[4] || "";
     let dobInput = DEFAULT_REGEN_DATA.dobInput;
     let dobRandom = true;
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(rawDob)) {
-      const [dd, mm, yyyy] = rawDob.split("/");
-      dobInput = `${yyyy}-${mm}-${dd}`;
+    const dobMatch = rawDob.match(/^(\d{2})[/.](\d{2})[/.](\d{4})$/);
+    if (dobMatch) {
+      dobInput = `${dobMatch[3]}-${dobMatch[2]}-${dobMatch[1]}`;
       dobRandom = false;
     }
 
     const rawNation = tokens[5] || "";
     let data;
 
-    if (cmd === "FUTURE_REGEN" && tokens.length >= 7) {
+    if (isSimpleCmd && tokens.length >= 7) {
       data = {
         ...DEFAULT_REGEN_DATA,
         mode: "simple",
@@ -87,9 +91,10 @@ export const parseEdtRegens = (text) => {
         dobRandom,
         nation: rawNation || DEFAULT_REGEN_DATA.nation,
         nationRandom: !rawNation,
-        favTeam: tokens[6] || ""
+        favTeam: tokens[6] || "",
+        gender: tokens[7] || "MALE"
       };
-    } else if (cmd === "DETAILED_FUTURE_REGEN" && tokens.length >= 19) {
+    } else if (isDetailedCmd && tokens.length >= 19) {
       const rawSkin = tokens[8] || "";
       const rawPa = tokens[17] || "-10";
       const isDynamicPa = DYNAMIC_PA_VALUES.includes(rawPa);
@@ -108,11 +113,12 @@ export const parseEdtRegens = (text) => {
         ethnicity: tokens[7] || "",
         skinTone: rawSkin || DEFAULT_REGEN_DATA.skinTone,
         skinToneRandom: !rawSkin,
-        hairColour: tokens[9] || "",
+        hairColour: tokens[9] === "7" ? "" : tokens[9] || "",
         height: tokens[10] || "",
         weight: tokens[11] || "",
         foot: tokens[12] || "",
         position: tokens[13] || "",
+        favNumber: tokens[14] || "",
         birthCity: tokens[15] || "",
         ca: tokens[16] || "",
         paMode: isDynamicPa ? "dynamic" : "custom",
@@ -185,6 +191,7 @@ export const generateIntakeClass = ({
       weight: String(randInt(60, 82)),
       foot: String(randInt(0, 4)),
       position,
+      favNumber: "",
       ca: String(randInt(lowCa, highCa)),
       paMode: "dynamic",
       pa_dynamic: paDynamic,

@@ -74,6 +74,8 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
   // Identity (.lnc)
   const [longName, setLongName] = useState("");
   const [shortName, setShortName] = useState("");
+  const [continentalName, setContinentalName] = useState("");
+  const [internationalName, setInternationalName] = useState("");
   const [code3, setCode3] = useState("");
   const [code6, setCode6] = useState("");
 
@@ -86,11 +88,6 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
   const [currentStadiumName, setCurrentStadiumName] = useState("");
 
   // Finances & League (.edt / .ddt)
-  const [enableBoost, setEnableBoost] = useState(false);
-  const [boostBalance, setBoostBalance] = useState("50000000");
-  const [boostRep, setBoostRep] = useState("7000");
-  const [boostCap, setBoostCap] = useState("35000");
-
   const [enableSugarDaddy, setEnableSugarDaddy] = useState(false);
   const [sugarType, setSugarType] = useState("FRONT_END");
   const [sugarAlter, setSugarAlter] = useState("1");
@@ -114,6 +111,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
 
   // Famous Squad Number (.edt)
   const [famousNumber, setFamousNumber] = useState("");
+  const [famousPlayerId, setFamousPlayerId] = useState("");
   const [famousFirst, setFamousFirst] = useState("");
   const [famousLast, setFamousLast] = useState("");
 
@@ -137,17 +135,14 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
     if (id) {
       if (longName.trim()) lnc.push(`"CLUB_LONG_NAME_CHANGE"\t${id}\t"${longName.trim()}"\t""`);
       if (shortName.trim()) lnc.push(`"CLUB_SHORT_NAME_CHANGE"\t${id}\t"${shortName.trim()}"\t""`);
+      if (continentalName.trim()) lnc.push(`"CLUB_CONTINENTAL_NAME_CHANGE"\t${id}\t"${continentalName.trim()}"\t""`);
+      if (internationalName.trim()) lnc.push(`"CLUB_INTERNATIONAL_NAME_CHANGE"\t${id}\t"${internationalName.trim()}"\t""`);
       if (code3.trim()) lnc.push(`"CLUB_3LETTER_NAME_CHANGE"\t${id}\t"${code3.trim().toUpperCase().slice(0, 3)}"\t""`);
       if (code6.trim()) lnc.push(`"CLUB_6LETTER_NAME_CHANGE"\t${id}\t"${code6.trim().slice(0, 6)}"\t""`);
       if (stadiumId.trim() && stadiumName.trim()) {
         lnc.push(`"STADIUM_NAME_CHANGE"\t${parseInt(stadiumId, 10)}\t"${stadiumName.trim()}"\t""`);
       }
 
-      if (enableBoost) {
-        edt.push(
-          `"BOOST_TEAM" "${id}" ${parseInt(boostBalance, 10) || 0} ${parseInt(boostRep, 10) || 5000} ${parseInt(boostCap, 10) || 10000}`
-        );
-      }
       if (enableSugarDaddy) {
         edt.push(`"SUGAR_DADDY" "${sugarType}" "${id}" "${sugarAlter}"`);
       }
@@ -166,7 +161,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
       }
       if (retireNumber && retireFirst.trim() && retireLast.trim()) {
         edt.push(
-          `"RETIRED_SQUAD_NUMBER" "${id}" ${parseInt(retireNumber, 10)} "${retireFirst.trim()}" "${retireLast.trim()}" "${retireReason}"`
+          `"RETIRED_SQUAD_NUMBER" "${id}" "${parseInt(retireNumber, 10)}" "${retireFirst.trim()}" "${retireLast.trim()}" "${retireReason}"`
         );
       }
       if (enableFreeAgentEmbargo) {
@@ -175,9 +170,9 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
           `"ATTACHED_PLAYER_EMBARGO" "${clubTarget}" "${toSlashDate(embargoStart)}" "${toSlashDate(embargoEnd)}"`
         );
       }
-      if (famousNumber && famousFirst.trim() && famousLast.trim()) {
+      if (famousNumber && famousPlayerId.trim() && famousFirst.trim() && famousLast.trim()) {
         edt.push(
-          `"FAMOUS_SQUAD_NUMBER" "${id}" ${parseInt(famousNumber, 10)} "${famousFirst.trim()}" "${famousLast.trim()}"`
+          `"FAMOUS_SQUAD_NUMBER" "${id}" "${parseInt(famousNumber, 10)}" "${famousPlayerId.trim()}" "${famousFirst.trim()}" "${famousLast.trim()}"`
         );
       }
       if (retainClubPlayers) {
@@ -187,11 +182,11 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
 
     return { lncLines: lnc, edtLines: edt, ddtLines: ddt };
   }, [
-    clubId, selectedClubName, longName, shortName, code3, code6,
-    stadiumId, stadiumName, enableBoost, boostBalance, boostRep, boostCap,
-    enableSugarDaddy, sugarType, sugarAlter, startInAdmin, randomiseTeam,
-    swapClubId, epppCategory, retireNumber, retireFirst, retireLast,
-    retireReason, retainClubPlayers, enableFreeAgentEmbargo, embargoStart, embargoEnd, famousNumber, famousFirst, famousLast
+    clubId, selectedClubName, longName, shortName, continentalName, internationalName,
+    code3, code6, stadiumId, stadiumName, enableSugarDaddy, sugarType, sugarAlter,
+    startInAdmin, randomiseTeam, swapClubId, epppCategory, retireNumber, retireFirst,
+    retireLast, retireReason, retainClubPlayers, enableFreeAgentEmbargo, embargoStart,
+    embargoEnd, famousNumber, famousPlayerId, famousFirst, famousLast
   ]);
 
   const hasAnyOutput = lncLines.length > 0 || edtLines.length > 0 || ddtLines.length > 0 || Boolean(logoBlob);
@@ -328,7 +323,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
       if (logoBlob) {
         steps.push(`3. Copy the 'graphics' folder into [User]${FM_DOCS_PATH} to install your custom club logo (normal + small icon).`);
       }
-      steps.push("4. Start a new career (or restart FM27 Console for .lnc name/color/logo changes).");
+      steps.push("4. Start a new career (or restart FM27 Console for .lnc name/logo changes).");
 
       zip.file("ReadMe.txt", steps.join("\r\n"));
 
@@ -405,7 +400,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
         <div className={`${cardClass} space-y-3`}>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-white">1. Choose Base Club to Overhaul</h3>
-            <InfoTooltip text="FM27 Console does not allow creating brand-new Club IDs without the Pre-Game Editor, so pick any existing club here to completely rename, recolor, fund, move, and re-badge." />
+            <InfoTooltip text="FM27 Console does not allow creating brand-new Club IDs without the Pre-Game Editor, so pick any existing club here to completely rename, fund, move, and re-badge." />
           </div>
           <IdLookupField
             label="Base Club"
@@ -480,6 +475,14 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
                   <input type="text" value={shortName} onChange={(e) => setShortName(e.target.value)} placeholder="e.g., Deventer Utd" className={inputClass} />
                 </div>
                 <div>
+                  <label className={labelClass}>Continental Name (Optional)</label>
+                  <input type="text" value={continentalName} onChange={(e) => setContinentalName(e.target.value)} placeholder="e.g., Deventer United" className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>International Name (Optional)</label>
+                  <input type="text" value={internationalName} onChange={(e) => setInternationalName(e.target.value)} placeholder="e.g., Deventer Utd" className={inputClass} />
+                </div>
+                <div>
                   <label className={labelClass}>3-Letter Code</label>
                   <input type="text" maxLength={3} value={code3} onChange={(e) => setCode3(e.target.value.toUpperCase())} placeholder="e.g., DEV" className={`${inputClass} uppercase font-mono`} />
                 </div>
@@ -494,7 +497,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-white">Logo Color Palette</h3>
-                  <InfoTooltip text="FM27 Console ignores .lnc club color overrides, so these three colors are used exclusively to style your generated AI club logo." />
+                  <InfoTooltip text="These three colors are used exclusively to style your generated AI club logo." />
                 </div>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
                   AI Logo Only
@@ -519,7 +522,7 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
             <div className={`${cardClass} space-y-3`}>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold text-white">Rename Stadium (Optional)</h3>
-                <InfoTooltip text="Search for the club's stadium or enter its Unique ID and a new name to rebrand their home ground." />
+                <InfoTooltip text="Auto-filled from your selected club. Type a new name to rebrand their home ground." />
               </div>
               <div className="space-y-3">
                 <IdLookupField
@@ -551,35 +554,6 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
         {/* TAB: FINANCES & LEAGUE */}
         {activeTab === "finances" && (
           <div className="space-y-5">
-            <div className={`${cardClass} space-y-4`}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-white">Starting Balance, Reputation & Stadium</h3>
-                  <InfoTooltip text="Directly overrides the club's starting cash (GBP), reputation (1-10000), and stadium capacity on a new save." />
-                </div>
-                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                  <input type="checkbox" checked={enableBoost} onChange={(e) => setEnableBoost(e.target.checked)} className="accent-emerald-500" />
-                  Enable
-                </label>
-              </div>
-              {enableBoost && (
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className={labelClass}>Balance (GBP)</label>
-                    <input type="number" value={boostBalance} onChange={(e) => setBoostBalance(e.target.value)} className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Reputation</label>
-                    <input type="number" min="1" max="10000" value={boostRep} onChange={(e) => setBoostRep(e.target.value)} className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Stadium Cap</label>
-                    <input type="number" value={boostCap} onChange={(e) => setBoostCap(e.target.value)} className={inputClass} />
-                  </div>
-                </div>
-              )}
-            </div>
-
             <div className={`${cardClass} space-y-4`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -660,11 +634,12 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
                 Auto-retain this club's full squad (.ddt)
               </label>
             </div>
+
             <div className={`${cardClass} space-y-4`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-white">Free-Agent-Only Embargo</h3>
-                  <InfoTooltip text="Blocks signing players currently under contract during the date window, forcing a free-agent and youth rebuild." />
+                  <InfoTooltip text="Blocks signing players currently under contract until the end date, forcing a free-agent and youth rebuild." />
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                   <input
@@ -728,8 +703,26 @@ export default function ClubCreator({ pollinationsKey, onConnectPollinations }) 
             <div className={`${cardClass} space-y-4`}>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold text-white">Famous Squad Number (Optional)</h3>
-                <InfoTooltip text="Marks a shirt number as a significant/iconic number at your club without permanently locking it." />
+                <InfoTooltip text="Marks a shirt number as iconic at your club without permanently locking it. Requires the player's Unique ID." />
               </div>
+              <IdLookupField
+                type="players"
+                label="Player (Auto-fills name)"
+                value={famousPlayerId}
+                onChange={(e) => setFamousPlayerId(e.target.value)}
+                onSelect={(p) => {
+                  const parts = String(p.name || "").trim().split(/\s+/);
+                  if (parts.length >= 2) {
+                    setFamousFirst(parts[0]);
+                    setFamousLast(parts.slice(1).join(" "));
+                  } else if (parts.length === 1) {
+                    setFamousFirst(parts[0]);
+                    setFamousLast("");
+                  }
+                }}
+                placeholder="Search player or enter Unique ID"
+                name="famousPlayer"
+              />
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className={labelClass}>Shirt #</label>

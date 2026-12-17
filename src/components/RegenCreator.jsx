@@ -120,6 +120,9 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         if (!VALID_AI_MODELS.includes(parsed.aiModel)) {
           parsed.aiModel = "flux";
         }
+        if (parsed.hairColour === "7") {
+          parsed.hairColour = "";
+        }
         setRData((prev) => ({ ...prev, ...parsed, mode: parsed.mode || "detailed" }));
       } catch (e) {
         console.error("Failed to load saved settings:", e);
@@ -133,15 +136,11 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       if (key === "gender" && val !== prev.gender) {
         next.haircut = "";
       }
-      if (key === "hairColour" && val === "7") {
-        next.haircut = "";
-      }
       return next;
     });
   };
 
   const isSimpleMode = rData.mode === "simple";
-  const isBald = rData.hairColour === "7";
   const hairstyleGroups = HAIRSTYLES_BY_GENDER[rData.gender] || HAIRSTYLES_BY_GENDER.MALE;
 
   const switchMode = (mode) => {
@@ -423,7 +422,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       "3": "dark brown hair",
       "4": "red ginger hair",
       "5": "black hair",
-      "7": "cleanly shaved bald head",
+      "6": "grey hair",
       "": "natural hair"
     };
 
@@ -435,14 +434,9 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
       ? "international"
       : nationsData.find((n) => n.id === rData.nation)?.name || "international";
 
-    let hairPrompt;
-    if (rData.hairColour === "7") {
-      hairPrompt = "Cleanly shaved bald head";
-    } else if (rData.haircut) {
-      hairPrompt = `Natural ${hairDesc} styled in a ${rData.haircut}`;
-    } else {
-      hairPrompt = `Natural ${hairDesc}`;
-    }
+    const hairPrompt = rData.haircut
+      ? `Natural ${hairDesc} styled in a ${rData.haircut}`
+      : `Natural ${hairDesc}`;
 
     const isGoalkeeper = rData.position === "GOALKEEPER";
     const kitKind = isGoalkeeper ? "goalkeeper jersey" : "soccer jersey";
@@ -651,7 +645,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
         <div className="flex items-center justify-between gap-3 bg-zinc-900/70 border border-zinc-800/90 rounded-2xl px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-zinc-300">Regen Mode</span>
-            <InfoTooltip text="Detailed uses DETAILED_FUTURE_REGEN (full control over position, CA/PA, height, appearance, and spawn club). Simple uses classic FUTURE_REGEN (sets only name, DOB, nation, and favourite club while FM randomizes the rest)." />
+            <InfoTooltip text="Detailed uses DETAILED_FUTURE_REGEN (full control over position, CA/PA, height, appearance, and spawn club). Simple uses classic FUTURE_REGEN (sets only name, DOB, nation, favourite club, and gender while FM randomizes the rest)." />
           </div>
           <div className="flex items-center gap-1 p-1 bg-zinc-950 border border-zinc-800 rounded-xl">
             <button
@@ -744,6 +738,16 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
               </label>
             </div>
 
+            {isSimpleMode && (
+              <div>
+                <label className={labelClass}>Gender</label>
+                <select value={rData.gender} onChange={(e) => updateRData("gender", e.target.value)} className={inputClass}>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                </select>
+              </div>
+            )}
+
             {!isSimpleMode && (
               <div>
                 <label className={labelClass}>City of Birth</label>
@@ -782,12 +786,12 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
                 <label className={labelClass}>Hair Colour</label>
                 <select value={rData.hairColour} onChange={(e) => updateRData("hairColour", e.target.value)} className={inputClass}>
                   <option value="">Random</option>
-                  <option value="1">Blond</option>
+                  <option value="1">Blonde</option>
                   <option value="2">Light Brown</option>
                   <option value="3">Dark Brown</option>
                   <option value="4">Red</option>
                   <option value="5">Black</option>
-                  <option value="7">Bald</option>
+                  <option value="6">Grey</option>
                 </select>
               </div>
             </div>
@@ -842,11 +846,10 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
                 <label className={labelClass}>Hairstyle (AI Portrait)</label>
                 <select
                   value={rData.haircut}
-                  disabled={isBald}
                   onChange={(e) => updateRData("haircut", e.target.value)}
                   className={inputClass}
                 >
-                  <option value="">{isBald ? "Bald (No Hairstyle)" : "Random / Natural"}</option>
+                  <option value="">Random / Natural</option>
                   {hairstyleGroups.map((group) => (
                     <optgroup key={group.group} label={group.group}>
                       {group.options.map((opt) => (
@@ -913,9 +916,9 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
                   <option value="">Random</option>
                   <option value="0">Right Only</option>
                   <option value="1">Left Only</option>
-                  <option value="3">Right (Left Weak)</option>
-                  <option value="2">Left (Right Weak)</option>
-                  <option value="4">Both</option>
+                  <option value="2">Right</option>
+                  <option value="3">Both / Other</option>
+                  <option value="4">Either</option>
                 </select>
               </div>
             </div>
@@ -1148,34 +1151,34 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
             <li>For AI portraits, extract <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">graphics</code> to <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">{FM_DOCS_PATH}</code>, replace each <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">UNIQUE_ID_*</code> in <code className="text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded">config.xml</code> once they appear in-game, and reload your skin.</li>
           </ol>
           <div className="mt-4 pt-3 border-t border-zinc-800 space-y-2">
-  <div className="flex items-center justify-between gap-2">
-    <span className="text-xs font-semibold text-zinc-200">
-      Need to find your regen's Unique ID?
-    </span>
-    <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
-      FM27 Console PC
-    </span>
-  </div>
-  <p className="text-xs text-zinc-400">
-    Download our custom Squad View to display Player Names and Unique IDs in-game. Includes a 1-click Windows installer that sets the file to Read-only so the Xbox app does not remove it.
-  </p>
-  <div className="flex flex-wrap gap-2 pt-1">
-    <button
-      type="button"
-      onClick={downloadUniqueIdView}
-      className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
-    >
-      <Icon name="download" /> Download View + Installer (.zip)
-    </button>
-    <a
-      href="/unique-id.fmf"
-      download="unique-id.fmf"
-      className="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium flex items-center gap-1.5 transition-colors"
-    >
-      <Icon name="file" /> .fmf Only
-    </a>
-  </div>
-</div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-zinc-200">
+                Need to find your regen's Unique ID?
+              </span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
+                FM27 Console PC
+              </span>
+            </div>
+            <p className="text-xs text-zinc-400">
+              Download our custom Squad View to display Player Names and Unique IDs in-game. Includes a 1-click Windows installer that sets the file to Read-only so the Xbox app does not remove it.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={downloadUniqueIdView}
+                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <Icon name="download" /> Download View + Installer (.zip)
+              </button>
+              <a
+                href="/unique-id.fmf"
+                download="unique-id.fmf"
+                className="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium flex items-center gap-1.5 transition-colors"
+              >
+                <Icon name="file" /> .fmf Only
+              </a>
+            </div>
+          </div>
         </details>
       </div>
 
