@@ -1,6 +1,4 @@
 // cloudflare-worker.js
-const ALLOWED_LOGO_HOSTS = new Set(["assets.football-logos.cc", "flagcdn.com"]);
-
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -33,22 +31,11 @@ export default {
       return jsonResponse({ error: "Forbidden origin" }, 403);
     }
 
-    // GET /api/logo?url=... - Edge + browser cached logo proxy
-    if (url.pathname === "/api/logo" && request.method === "GET") {
-      const target = url.searchParams.get("url");
-      if (!target) {
-        return new Response("Missing url parameter", { status: 400 });
-      }
-
-      let parsedTarget;
-      try {
-        parsedTarget = new URL(target);
-      } catch {
-        return new Response("Invalid url", { status: 400 });
-      }
-
-      if (parsedTarget.protocol !== "https:" || !ALLOWED_LOGO_HOSTS.has(parsedTarget.hostname)) {
-        return new Response("Host not allowed", { status: 403 });
+    // GET /api/asset/:type/:id.webp - R2 logo/face server with edge caching
+    if (url.pathname.startsWith("/api/asset/") && request.method === "GET") {
+      const key = url.pathname.slice("/api/asset/".length);
+      if (!/^(clubs|competitions|nations|players|staff)\/\d+\.webp$/.test(key)) {
+        return new Response("Invalid asset path", { status: 400 });
       }
 
       const cache = caches.default;
@@ -58,32 +45,25 @@ export default {
         return cached;
       }
 
-      try {
-        const upstream = await fetch(parsedTarget.toString(), {
-          cf: { cacheTtl: 2592000, cacheEverything: true }
+      const obj = await env.fm27_assets.get(key);
+      if (!obj) {
+        return new Response("Not found", {
+          status: 404,
+          headers: { "Cache-Control": "public, max-age=3600" }
         });
-
-        if (!upstream.ok) {
-          return new Response("Logo not found", {
-            status: upstream.status,
-            headers: { "Cache-Control": "public, max-age=3600" }
-          });
-        }
-
-        const response = new Response(upstream.body, {
-          status: 200,
-          headers: {
-            "Content-Type": upstream.headers.get("Content-Type") || "image/png",
-            "Cache-Control": "public, max-age=2592000, immutable",
-            "Access-Control-Allow-Origin": "*"
-          }
-        });
-
-        ctx.waitUntil(cache.put(cacheKey, response.clone()));
-        return response;
-      } catch {
-        return new Response("Logo fetch failed", { status: 502 });
       }
+
+      const response = new Response(obj.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "image/webp",
+          "Cache-Control": "public, max-age=2592000, immutable",
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+
+      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      return response;
     }
 
     // GET /api/search - FM27 D1 database search

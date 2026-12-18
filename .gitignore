@@ -1,3 +1,6 @@
 node_modules/
 dist/
 extract/
+r2_assets/
+d1_sql/
+update_logos.sql

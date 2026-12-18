@@ -19,5 +19,12 @@
 			"database_id": "3ab10635-8193-4531-a283-19cad3a65b6d",
 			"remote": true
 		}
+	],
+	"r2_buckets": [
+		{
+			"bucket_name": "fm27-assets",
+			"binding": "fm27_assets",
+			"remote": true
+		}
 	]
 }

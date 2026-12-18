@@ -35,10 +35,10 @@ function DefaultLogoIcon({ type }) {
   );
 }
 
-function LogoBadge({ logoUrl, type }) {
+function LogoBadge({ id, type }) {
   const [failed, setFailed] = useState(false);
 
-  if (!logoUrl || failed) {
+  if (!id || failed) {
     return (
       <div className="w-6 h-6 rounded-md bg-zinc-800/80 border border-zinc-700/70 flex items-center justify-center shrink-0">
         <DefaultLogoIcon type={type} />
@@ -48,7 +48,7 @@ function LogoBadge({ logoUrl, type }) {
 
   return (
     <img
-      src={`${PROXY_URL}/api/logo?url=${encodeURIComponent(logoUrl)}`}
+      src={`${PROXY_URL}/api/asset/${type}/${id}.webp`}
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
@@ -219,7 +219,7 @@ export default function IdLookupField({
                   className="w-full px-3.5 py-2.5 text-left hover:bg-zinc-800 transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    {showLogo && <LogoBadge logoUrl={item.logoUrl} type={type} />}
+                    {showLogo && <LogoBadge key={`${type}-${item.id}`} id={item.id} type={type} />}
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
                         <span className="truncate">{item.name}</span>
