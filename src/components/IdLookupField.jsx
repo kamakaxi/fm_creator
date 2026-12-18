@@ -4,10 +4,58 @@ import { PROXY_URL, inputClass, labelClass } from "../data/constants.js";
 const TYPE_LABELS = {
   clubs: "club",
   players: "player",
+  staff: "staff member",
   competitions: "competition",
   stadiums: "stadium",
   nations: "nation"
 };
+
+const LOGO_TYPES = new Set(["clubs", "competitions", "nations"]);
+
+function DefaultLogoIcon({ type }) {
+  if (type === "competitions") {
+    return (
+      <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 0 1-10 0V4Zm10 1h2a2 2 0 0 1 0 4h-2M7 5H5a2 2 0 0 0 0 4h2" />
+      </svg>
+    );
+  }
+  if (type === "nations") {
+    return (
+      <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <circle cx="12" cy="12" r="9" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z" />
+    </svg>
+  );
+}
+
+function LogoBadge({ logoUrl, type }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!logoUrl || failed) {
+    return (
+      <div className="w-6 h-6 rounded-md bg-zinc-800/80 border border-zinc-700/70 flex items-center justify-center shrink-0">
+        <DefaultLogoIcon type={type} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={`${PROXY_URL}/api/logo?url=${encodeURIComponent(logoUrl)}`}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="w-6 h-6 object-contain shrink-0"
+    />
+  );
+}
 
 export default function IdLookupField({
   label,
@@ -105,10 +153,17 @@ export default function IdLookupField({
 
   const getSubtitle = (item) => {
     if (type === "players") {
-      return `${item.club || "Free Agent"} · ${item.nation || "Unknown"}`;
+      return [item.positions, item.club || "Free Agent", item.nation || "Unknown"]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    if (type === "staff") {
+      return [item.job, item.club || "Unemployed", item.nation || "Unknown"]
+        .filter(Boolean)
+        .join(" · ");
     }
     if (type === "clubs") {
-      const parts = [item.division, item.nation].filter(Boolean);
+      const parts = [item.nation, item.stadiumName].filter(Boolean);
       if (parts.length > 0) return parts.join(" · ");
       const longN = item.longName || item.long_name;
       if (longN && longN !== item.name) return longN;
@@ -125,6 +180,7 @@ export default function IdLookupField({
 
   const displayValue = isSearching ? searchTerm : value;
   const entityLabel = TYPE_LABELS[type] || "item";
+  const showLogo = LOGO_TYPES.has(type);
 
   return (
     <div className="w-full">
@@ -163,17 +219,7 @@ export default function IdLookupField({
                   className="w-full px-3.5 py-2.5 text-left hover:bg-zinc-800 transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    {item.logoUrl && (
-                      <img
-                        src={item.logoUrl}
-                        alt=""
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                        className="w-6 h-6 object-contain shrink-0"
-                      />
-                    )}
+                    {showLogo && <LogoBadge logoUrl={item.logoUrl} type={type} />}
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-zinc-100 truncate flex items-center gap-1.5">
                         <span className="truncate">{item.name}</span>
