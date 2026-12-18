@@ -916,14 +916,14 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
                   <option value="">Random</option>
                   <option value="0">Right Only</option>
                   <option value="1">Left Only</option>
-                  <option value="2">Right</option>
-                  <option value="3">Both / Other</option>
-                  <option value="4">Either</option>
+                  <option value="2">Right (Left Weak)</option>
+                  <option value="3">Left (Right Weak)</option>
+                  <option value="4">Either / Both</option>
                 </select>
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className={labelClass}>Current Ability (1-200)</label>
                 <input type="number" min="1" max="200" value={rData.ca} onChange={(e) => updateRData("ca", e.target.value)} className={inputClass} />
@@ -951,6 +951,18 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
                   <input type="number" min="1" max="200" value={rData.pa_custom} onChange={(e) => updateRData("pa_custom", e.target.value)} className={inputClass} />
                 )}
               </div>
+              <div>
+                <label className={labelClass}>Favourite Shirt # (Optional)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="99"
+                  value={rData.favNumber || ""}
+                  onChange={(e) => updateRData("favNumber", e.target.value)}
+                  placeholder="e.g., 14"
+                  className={inputClass}
+                />
+              </div>
             </div>
 
             <IdLookupField
@@ -962,7 +974,7 @@ export default function RegenCreator({ pollinationsKey, onConnectPollinations })
             />
           </div>
         )}
-
+        
         {/* Youth Intake Class Generator */}
         <details className={`${cardClass} group`}>
           <summary className="text-sm font-semibold text-zinc-200 cursor-pointer list-none flex items-center justify-between">
